@@ -528,17 +528,17 @@ const AVG = {
   econprod:0,
   fat:62.1644, pro:35.6481, milk:760.4676, dpr:0.6456, sce:1.3306, liv:-0.4752,
   mas:1.2942, pl:2.1375, scs:2.8961, rpa:0.0026, tlg:-0.3104,
-  cw:-2.4987, bd:-3.1906, sta:0.1549, hhrating:100.8903, rfi:-21.3681,
+  cw:-2.4703, bd:-3.1734, sta:0.1549, hhrating:100.8029, rfi:-21.3681,
   // ruh/ruw: standard higher-is-better type traits, averaged the normal way.
   // ftp/rtp have no meaningful "average is normal" framing here since their
   // target is a fixed optimum of 0, not the population mean — see MAD note
   // below and the deviation-scoring branch in computeScore().
   ruh:0.8903, ruw:0.9581,
   // msprating: CDN-style rating trait like hhrating/cw/bd — averaged normally.
-  msprating:101.3916,
+  msprating:101.2090,
   // bcs: Body Condition Score -CDN rating, same reference population and
   // averaged normally, same style as hhrating/msprating.
-  bcs:96.9478,
+  bcs:96.9810,
   // trw: standard type trait, averaged normally.
   trw:0.6163,
   // 8 new linear type traits (matching the standard US linear type list),
@@ -580,12 +580,12 @@ const MAD = {
   econprod:1,
   fat:23.6521, pro:13.5473, milk:524.3679, dpr:1.0341, sce:0.2546, liv:1.6570,
   mas:1.2748, pl:1.2397, scs:0.1356, rpa:0.8236, tlg:0.5947,
-  cw:4.0300, bd:3.4814, sta:0.8633, hhrating:3.8906, rfi:72.6068,
+  cw:3.9637, bd:3.5290, sta:0.8633, hhrating:3.8289, rfi:72.6068,
   // a2: not a continuous trait — MAD here is the mean absolute value of a
   // +1/-1/0 indicator (A2A2=+1, A1A1=-1, else 0) across the reference
-  // population (234 A2A2, 9 A1A1), so it slots into the same
+  // population (257 A2A2, 11 A1A1), so it slots into the same
   // weight = SIGN * (pct/100 * K) / MAD formula as every other trait.
-  a2:0.5625,
+  a2:0.6204,
   // ruh/ruw: standard traits, MAD is the usual mean(|trait - AVG|).
   ruh:0.7818, ruw:0.7551,
   // ucl: now a standard trait like any other for its MAD/AVG (toggled
@@ -600,10 +600,10 @@ const MAD = {
   // despite not being centered on the average.
   ftp:0.6075, rtp:2.3349, rls:0.9654,
   // msprating: CDN-style rating trait like hhrating/cw/bd — standard MAD from AVG.
-  msprating:3.1353,
+  msprating:3.1409,
   // bcs: Body Condition Score -CDN rating, standard MAD from AVG, same
   // reference population as every other trait.
-  bcs:3.4991,
+  bcs:3.5316,
   // trw: standard type trait, standard MAD from AVG.
   trw:0.7291,
   // 8 new linear type traits, standard MAD from AVG. (rls is above with
