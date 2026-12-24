@@ -500,22 +500,22 @@ function ensureAdditionalBullsLoaded(){
 // ---------- Reference-population release date ----------
 // Single source of truth for "how recent counts as current" across the app.
 // Update DATA_RELEASE_DATE each time new proof files are loaded (this run:
-// "2608" = Aug 2026); REFERENCE_CUTOFF_BIRTH recalculates from it
+// "2612" = Dec 2026); REFERENCE_CUTOFF_BIRTH recalculates from it
 // automatically, so recomputeEconomicProductionStats() below never needs a
 // manual edit on refresh — only DATA_RELEASE_DATE does. Note the static AVG/
 // MAD/DEV_MAD constants below still need to be regenerated from the new
 // reference population by hand each refresh; this only keeps the *live*
 // econprod filter from drifting out of sync with them.
-const DATA_RELEASE_DATE = 20260801; // YYYYMMDD, the run this data was pulled from
+const DATA_RELEASE_DATE = 20261201; // YYYYMMDD, the run this data was pulled from
 const REFERENCE_MAX_AGE_YEARS = 7;
 function computeReferenceCutoffBirth(releaseDate, maxAgeYears){
   const year = Math.floor(releaseDate / 10000);
   const monthDay = releaseDate % 10000;
   return (year - maxAgeYears) * 10000 + monthDay;
 }
-const REFERENCE_CUTOFF_BIRTH = computeReferenceCutoffBirth(DATA_RELEASE_DATE, REFERENCE_MAX_AGE_YEARS); // 20190801 for this run
+const REFERENCE_CUTOFF_BIRTH = computeReferenceCutoffBirth(DATA_RELEASE_DATE, REFERENCE_MAX_AGE_YEARS); // 20191201 for this run
 
-// Breed averages, computed from the 324 bulls in HO_2608_Available.xlsx (the
+// Breed averages, computed from the 432 bulls in HO_2612_Available1.xlsx (the
 // "available bulls" file) that meet the reference-population criteria: NM
 // Rel >= 85% and birth date >= REFERENCE_CUTOFF_BIRTH (within
 // REFERENCE_MAX_AGE_YEARS of DATA_RELEASE_DATE). This is both the averaging
@@ -526,48 +526,47 @@ const AVG = {
   // recomputeEconomicProductionStats() rather than hardcoded — this 0 is
   // just a safe placeholder until that first runs.
   econprod:0,
-  fat:63.3920, pro:36.5679, milk:726.7654, dpr:0.7423, sce:1.3420, liv:-0.0590,
-  mas:1.4935, pl:2.3713, scs:2.8624, rpa:0.1779, tlg:-0.3238,
-  cw:-1.2006, bd:-2.8395, sta:0.1596, hhrating:99.3426, rfi:-23.3395,
+  fat:62.1644, pro:35.6481, milk:760.4676, dpr:0.6456, sce:1.3306, liv:-0.4752,
+  mas:1.2942, pl:2.1375, scs:2.8961, rpa:0.0026, tlg:-0.3104,
+  cw:-2.4987, bd:-3.1906, sta:0.1549, hhrating:100.8903, rfi:-21.3681,
   // ruh/ruw: standard higher-is-better type traits, averaged the normal way.
   // ftp/rtp have no meaningful "average is normal" framing here since their
   // target is a fixed optimum of 0, not the population mean — see MAD note
   // below and the deviation-scoring branch in computeScore().
-  ruh:0.7000, ruw:0.8033,
+  ruh:0.8903, ruw:0.9581,
   // msprating: CDN-style rating trait like hhrating/cw/bd — averaged normally.
-  msprating:100.5741,
+  msprating:101.3916,
   // bcs: Body Condition Score -CDN rating, same reference population and
   // averaged normally, same style as hhrating/msprating.
-  bcs:98.2253,
+  bcs:96.9478,
   // trw: standard type trait, averaged normally.
-  trw:0.4969,
+  trw:0.6163,
   // 8 new linear type traits (matching the standard US linear type list),
   // averaged normally like the other type traits above.
-  str:-0.1042, dfm:0.5585, fta:0.1379, fua:0.6528, udp:0.4495, rlr:0.0287, fls:0.1312,
+  str:-0.2118, dfm:0.6933, fta:-0.0090, fua:0.6590, udp:0.4451, rlr:-0.0390, fls:0.1863,
   // Traits that were previously display/filter-only, now fully scored per
   // request — averaged normally like every other standard trait above.
-  met:1.0256, rpl:0.0210, dab:0.1991, ket:0.3046, mfv:-0.0340, efc:2.0574,
-  hlv:0.0460, fs:59.5648, dce:1.6225, ssb:3.6948, dsb:3.7559, hcr:0.8377,
-  ccr:1.8648, fatpct:0.1251, propct:0.0481,
+  met:1.0546, rpl:0.0248, dab:-0.0313, ket:-0.0875, mfv:-0.0755, efc:2.1120,
+  hlv:0.0317, fs:77.6644, dce:1.6199, ssb:3.6042, dsb:3.7859, hcr:0.7801,
+  ccr:1.7037, fatpct:0.1151, propct:0.0401,
   // fcs: First Service to Conception, same reference population as every
   // other trait. Positive is better per spec.
-  fcs:5.4784,
+  fcs:4.9282,
   // gl: computed from the same reference population like every other trait.
-  gl:-0.5231,
+  gl:-0.6058,
   // nm/gm/cm/fm/tpi: same reference population, standard AVG.
-  nm:597.5895, gm:609.1728, cm:621.1235, fm:544.0802, tpi:3081.7994,
-  // hcc: same reference population, but 31 of the 324 reference bulls have
-  // no HCC value (same "only populated for available bulls" gap as the
-  // wider population) — excluded from this average rather than treated as 0.
-  hcc:0.7152,
+  nm:576.4167, gm:591.0625, cm:596.5741, fm:530.4421, tpi:3063.0440,
+  // hcc: same reference population, standard AVG. All 432 reference bulls
+  // have an HCC value in the 2612 file.
+  hcc:0.6219,
   // bde: standard AVG from the same reference population, used only when
   // the one-directional toggle is checked (default symmetric mode ignores
   // AVG entirely and scores from 0 — see DEV_MAD.bde below).
-  bde:-0.0835,
+  bde:-0.1051,
   // ucl: standard AVG from the same reference population, used only when
   // the one-directional toggle is checked (default symmetric mode scores
   // from optimum 1 instead — see DEV_MAD.ucl below).
-  ucl:0.2420
+  ucl:0.2635
 };
 
 // Mean absolute deviation of each trait from AVG, computed from the same
@@ -579,50 +578,50 @@ const MAD = {
   // Same story as AVG.econprod above — real value set live, this is just a
   // safe placeholder (also guards divide-by-zero before prices are entered).
   econprod:1,
-  fat:20.9982, pro:12.4613, milk:508.1264, dpr:0.9483, sce:0.2483, liv:1.5296,
-  mas:1.1897, pl:1.1428, scs:0.1326, rpa:0.8593, tlg:0.5802,
-  cw:3.5513, bd:3.4470, sta:0.7569, hhrating:3.2380, rfi:77.4832,
+  fat:23.6521, pro:13.5473, milk:524.3679, dpr:1.0341, sce:0.2546, liv:1.6570,
+  mas:1.2748, pl:1.2397, scs:0.1356, rpa:0.8236, tlg:0.5947,
+  cw:4.0300, bd:3.4814, sta:0.8633, hhrating:3.8906, rfi:72.6068,
   // a2: not a continuous trait — MAD here is the mean absolute value of a
   // +1/-1/0 indicator (A2A2=+1, A1A1=-1, else 0) across the reference
-  // population (178 A2A2, 17 A1A1), so it slots into the same
+  // population (234 A2A2, 9 A1A1), so it slots into the same
   // weight = SIGN * (pct/100 * K) / MAD formula as every other trait.
-  a2:0.6235,
+  a2:0.5625,
   // ruh/ruw: standard traits, MAD is the usual mean(|trait - AVG|).
-  ruh:0.7526, ruw:0.7316,
+  ruh:0.7818, ruw:0.7551,
   // ucl: now a standard trait like any other for its MAD/AVG (toggled
   // one-directional mode) — its default symmetric-mode deviation MAD lives
   // in DEV_MAD.ucl instead, now that it's toggleable.
-  ucl:0.6174,
+  ucl:0.7059,
   // ftp/rtp/rls: these have a fixed non-zero optimum (deviation in either
   // direction from that target is penalized — see the deviation:true
   // traits below), so their MAD is mean(|trait - optimum|) instead of
   // mean(|trait - AVG|), computed from the same reference population. This
   // keeps them on the same weight-share footing as every other trait
   // despite not being centered on the average.
-  ftp:0.5565, rtp:2.4231, rls:1.0321,
+  ftp:0.6075, rtp:2.3349, rls:0.9654,
   // msprating: CDN-style rating trait like hhrating/cw/bd — standard MAD from AVG.
-  msprating:2.9760,
+  msprating:3.1353,
   // bcs: Body Condition Score -CDN rating, standard MAD from AVG, same
   // reference population as every other trait.
-  bcs:3.0903,
+  bcs:3.4991,
   // trw: standard type trait, standard MAD from AVG.
-  trw:0.6932,
+  trw:0.7291,
   // 8 new linear type traits, standard MAD from AVG. (rls is above with
   // ftp/rtp/ucl — it's a fixed deviation trait, not scored from the average.)
-  str:0.6373, dfm:0.6753, fta:0.6468, fua:0.7021, udp:0.7208, rlr:0.8339, fls:0.6012,
+  str:0.7164, dfm:0.7130, fta:0.7873, fua:0.7360, udp:0.7705, rlr:0.9103, fls:0.6308,
   // Same population, standard MAD from AVG, for the newly-scored traits.
-  met:0.7759, rpl:0.5384, dab:0.3153, ket:0.5683, mfv:0.0907, efc:1.7258,
-  hlv:0.5054, fs:139.4239, dce:0.3336, ssb:0.3505, dsb:0.5008, hcr:1.0997,
-  ccr:1.2919, fatpct:0.0983, propct:0.0396,
+  met:0.7518, rpl:0.4739, dab:0.4740, ket:0.8336, mfv:0.0967, efc:1.8229,
+  hlv:0.4782, fs:144.7817, dce:0.3247, ssb:0.3420, dsb:0.5102, hcr:1.1475,
+  ccr:1.4577, fatpct:0.1017, propct:0.0416,
   // fcs: standard MAD from AVG, same reference population as every other trait.
-  fcs:3.9012,
+  fcs:4.2175,
   // gl: standard MAD from AVG, same reference population as every other trait.
-  gl:1.1013,
+  gl:1.0735,
   // nm/gm/cm/fm/tpi/hcc: same reference population, standard MAD from AVG.
-  nm:169.7488, gm:172.7731, cm:173.3659, fm:166.6279, tpi:123.5204, hcc:0.7110,
+  nm:207.6022, gm:210.2911, cm:211.8718, fm:201.7203, tpi:144.9946, hcc:0.7468,
   // bde: standard MAD from AVG, same reference population — used only when
   // the one-directional toggle is checked.
-  bde:0.6395,
+  bde:0.7206,
 };
 
 // Calibration constant, chosen so the default percentages reproduce
@@ -640,7 +639,7 @@ const K = 201.7223;
 // where optimum is each trait's own optimum field (0 when not set). sta=-1.5
 // str=0; rpa=1, udp=0.5, tlg=1.5, trw=0.5, bde=0, ucl=1 — see each trait's
 // `optimum` field in TRAITS above for the authoritative value.
-const DEV_MAD = { sta:1.6777, rpa:1.0951, udp:0.7186, tlg:1.8343, str:0.6452, bde:0.6475, trw:0.6933, ucl:0.9226 };
+const DEV_MAD = { sta:1.6778, rpa:1.2031, udp:0.7692, tlg:1.8181, str:0.7398, bde:0.7347, trw:0.7274, ucl:0.9607 };
 const TOGGLEABLE_DEVIATION = { sta:true, rpa:true, udp:true, tlg:true, str:true, bde:true, trw:true, ucl:true };
 
 // Default is the original one-directional setup for sta, rpa, udp, and tlg:
