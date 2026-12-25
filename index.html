@@ -464,6 +464,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let BULLS = [];
 let ADDITIONAL_BULLS = null; // lazily fetched once the user starts searching, so the initial load stays fast
 let additionalBullsLoading = false;
+let additionalBullsPromise = null; // lets callers wait for the load in progress
 // Clears the search box (via its × button) and re-renders the full sidebar,
 // since the search panel's footnote/clear-button visibility need a real
 // rebuild here, unlike the live per-keystroke update above.
@@ -473,9 +474,10 @@ function clearSearchBox(){
 }
 
 function ensureAdditionalBullsLoaded(){
-  if(ADDITIONAL_BULLS || additionalBullsLoading) return;
+  if(ADDITIONAL_BULLS) return Promise.resolve();
+  if(additionalBullsLoading) return additionalBullsPromise;
   additionalBullsLoading = true;
-  fetch('bulls_additional.json')
+  additionalBullsPromise = fetch('bulls_additional.json')
     .then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
     .then(data => {
       ADDITIONAL_BULLS = data;
@@ -494,6 +496,7 @@ function ensureAdditionalBullsLoaded(){
       console.error('Failed to load bulls_additional.json:', err);
       additionalBullsLoading = false;
     });
+  return additionalBullsPromise;
 }
 
 // ---------- Configuration ----------
@@ -1056,6 +1059,12 @@ function economicProductionValue(bull){
   return economicValues.fatPrice*bull.fat + economicValues.proPrice*bull.pro + economicValues.milkPrice*bull.milk;
 }
 
+// Proven sires under REFERENCE_MAX_AGE_YEARS old: the population every average
+// and spread in the app is measured against.
+function referencePopulation(){
+  return BULLS.filter(b => b.rel != null && b.birth != null && b.rel >= 85 && b.birth >= REFERENCE_CUTOFF_BIRTH);
+}
+
 // Recomputes AVG.econprod/MAD.econprod from the same reference population
 // (rel >= 85%, birth >= REFERENCE_CUTOFF_BIRTH) used for every other
 // trait's hardcoded constants — computed live here instead, since this
@@ -1066,7 +1075,7 @@ function economicProductionValue(bull){
 // lockstep with the reference population the static constants were
 // computed from without needing a manual edit here on each refresh.
 function recomputeEconomicProductionStats(){
-  const refPop = BULLS.filter(b => b.rel != null && b.birth != null && b.rel >= 85 && b.birth >= REFERENCE_CUTOFF_BIRTH);
+  const refPop = referencePopulation();
   const vals = refPop.map(economicProductionValue).filter(v => v != null);
   if(vals.length === 0){ AVG.econprod = 0; MAD.econprod = 1; return; }
   const avg = vals.reduce((a,b)=>a+b, 0) / vals.length;
@@ -1098,7 +1107,7 @@ let pcts = {...PRESETS.production.pcts};
 // min/max entry in filters.ranges (keyed 'rel') — rather than a separate
 // dedicated slider, so "Clear all filters" and the active-filter count/list
 // both cover it automatically instead of needing special-cased handling.
-let filters = {a2Only:false, excludeHaplotype:true, excludeClones:true, ranges:{}, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false}, genotypeFilters:{}, searchText:'', polledOnly:false, redOnly:false};
+let filters = {a2Only:false, excludeHaplotype:true, excludeClones:true, ranges:{}, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false}, genotypeFilters:{}, searchText:'', polledOnly:false, redOnly:false, nzOnly:false};
 // Health and Fertility and Udder and Feet have the most sliders/filters
 // of any groups, so their bodies start collapsed behind an expander to keep
 // the sidebar manageable on first load; Production stays always expanded.
@@ -1483,6 +1492,57 @@ async function initAuth(){
   });
 }
 let sortKey = 'score', sortDir = -1;
+// ---------- NZ catalogued bulls ----------
+// NAAB codes of the Holsteins in the four NZ sire catalogues for 2026:
+// World Wide Sires NZ (Grazing and Global), Semex NZ, STgenetics NZ and
+// Samen NZ. Used by the "NZ catalogued bulls only" filter. Only bulls that
+// exist in the app's data can be listed, so NZ-bred bulls with no US proof
+// are absent. Update these lists when new catalogues come out.
+const NZ_CATALOGUES = {
+  wws: [
+    '007HO12788', '007HO13839', '007HO14160', '007HO14454', '007HO14681', '007HO15069', '007HO15085', '007HO15366',
+    '007HO15524', '007HO15769', '007HO15804', '007HO15821', '007HO15948', '007HO16071', '007HO16276', '007HO16295',
+    '007HO16406', '007HO16418', '007HO16485', '007HO16549', '007HO16554', '007HO16672', '007HO16744', '007HO16894',
+    '007HO16935', '007HO17142', '007HO17155', '007HO17200', '007HO17333', '007HO17364', '007HO17370', '007HO17379',
+    '007HO17419', '007HO17436', '007HO17521', '007HO17540', '007HO17648', '007HO17700', '007HO17706', '007HO17773',
+    '007HO17806', '007HO17833', '007HO17871', '007HO17884', '007HO18091', '007HO18093', '007HO18132', '007HO18191',
+    '007HO18219', '014HO07328', '014HO14785', '014HO15223', '014HO15312', '014HO15812', '014HO15929', '014HO15932',
+    '014HO16091', '014HO16144', '014HO16181', '014HO16272', '014HO16316', '014HO16393', '014HO16531', '014HO16585',
+    '014HO16637', '014HO16807', '014HO16834', '014HO16856', '014HO16860', '014HO17012', '014HO17231', '014HO17305',
+    '014HO17393', '014HO17550', '014HO17662', '014HO17764', '014HO17765', '014HO17781', '014HO17955', '014HO18063',
+    '014HO18218', '250HO12961', '250HO14134', '250HO16115', '250HO16388', '250HO16474', '250HO16497', '250HO16803',
+    '250HO16979', '250HO17118', '250HO17146', '250HO17270', '250HO17404', '250HO17433', '250HO17671', '250HO17715',
+    '250HO17776', '250HO17793', '250HO17817', '250HO18064',
+  ],
+  semex: [
+    '200HO11983', '200HO12087', '200HO12158', '200HO12199', '200HO12448', '200HO12504', '200HO12511', '200HO12529',
+    '200HO12534', '200HO12580', '200HO12682', '200HO12732', '200HO12833', '200HO12851', '200HO12916', '200HO12989',
+    '200HO13032', '200HO13161', '200HO13173', '200HO13344', '200HO13347', '200HO13369', '200HO13376', '200HO13397',
+    '200HO13403', '200HO13408', '200HO13439', '200HO13450', '200HO13482', '200HO13512', '200HO13582', '208HO00361',
+    '777HO12090', '777HO12156', '777HO12207', '777HO12261', '777HO12399', '777HO12669', '777HO12691', '777HO12714',
+    '777HO12726', '777HO13058', '777HO13117', '777HO13184', '777HO13281', '777HO13315', '777HO13424',
+  ],
+  stg: [
+    '513HO03190', '515HO00383', '515HO00524', '515HO00526', '515HO00574', '515HO00597', '522HO04361', '522HO04435',
+    '522HO04530', '522HO04791', '522HO04846', '522HO05749', '522HO05845', '522HO06329', '522HO06334', '551HO03529',
+    '551HO04281', '551HO04447', '551HO04463', '551HO04464', '551HO04549', '551HO04610', '551HO04632', '551HO04661',
+    '551HO04665', '551HO04687', '551HO04907', '551HO04952', '551HO05067', '551HO05178', '551HO05180', '551HO05330',
+    '551HO05513', '551HO05572', '551HO05743', '551HO05928', '551HO05964', '551HO06091', '551HO06137', '551HO06139',
+    '551HO06254', '551HO06284', '551HO06301', '551HO06537', '566HO01359',
+  ],
+  samen: [
+    '001HO16392', '001HO17103', '001HO17212', '001HO17694', '001HO17779', '011HO16234', '011HO16448', '011HO16760',
+    '011HO16810', '011HO16821', '011HO16973', '011HO17166', '011HO17167', '011HO17763', '029HO17478', '029HO17482',
+    '029HO17784', '029HO17785', '029HO18693', '029HO19373', '029HO19518', '029HO19734', '029HO19865', '029HO20517',
+    '029HO20629', '029HO21119', '029HO21151', '029HO21164', '029HO21197', '029HO21198', '029HO21217', '029HO21224',
+    '029HO21380', '029HO21407', '029HO21450', '029HO21477', '029HO21503', '029HO21522', '029HO21752', '029HO21757',
+    '029HO21809', '029HO21934', '029HO21979', '029HO21994', '029HO22179', '029HO22242', '029HO22251', '029HO22294',
+    '029HO22298', '029HO22349', '029HO22350', '029HO22353', '029HO22358', '029HO22392', '202HO17038', '202HO17078',
+    '515HO00532',
+  ],
+};
+const NZ_CATALOGUE_NAABS = new Set(Object.values(NZ_CATALOGUES).flat());
+
 let activePreset = 'production';
 
 // Stud/AI-company groupings by the first 3 digits of the NAAB code.
@@ -1579,6 +1639,7 @@ function passesFilters(b){
     if(filters.a2Only && b.a2 !== 'A2A2') return false;
     if(filters.polledOnly && !b.polled) return false;
     if(filters.redOnly && !b.red) return false;
+    if(filters.nzOnly && !NZ_CATALOGUE_NAABS.has(b.naab)) return false;
     if(filters.excludeHaplotype && b.haplotype_carrier) return false;
     if(filters.excludeClones && typeof b.name === 'string' && b.name.endsWith('-ETN')) return false;
     // Reliability (rel) is handled generically below, as filters.ranges.rel —
@@ -1602,7 +1663,11 @@ function passesFilters(b){
   // matches from other companies or the additional-sires list.
   if(premium){
     const checkedStudGroups = STUD_GROUPS.filter(g => filters.studGroups[g.key]);
-    if(checkedStudGroups.length > 0 && !checkedStudGroups.some(g => matchesStudGroup(b, g))) return false;
+    // With "NZ catalogued bulls only" on, having every company ticked (as the
+    // Balanced preset does) means "no company restriction", because some
+    // catalogued bulls carry other stud codes (e.g. 001, 202, 208, 515).
+    const allCompanies = filters.nzOnly && checkedStudGroups.length === STUD_GROUPS.length;
+    if(!allCompanies && checkedStudGroups.length > 0 && !checkedStudGroups.some(g => matchesStudGroup(b, g))) return false;
   }
   // Genotype checkboxes (Kappa Casein, Genetic Recessive, Polled) — same
   // OR-within-a-trait logic as stud groups, applied independently per trait.
@@ -1631,7 +1696,10 @@ function passesFilters(b){
 function getFiltered(){
   const weights = pctToWeights(pcts);
   const searchActive = isPremium() && !!(filters.searchText && filters.searchText.trim());
-  const source = (searchActive && ADDITIONAL_BULLS) ? BULLS.concat(ADDITIONAL_BULLS) : BULLS;
+  // Some NZ catalogued bulls are only in the additional file, so that filter
+  // needs it too (passesFilters then narrows it to the catalogued bulls).
+  const needsAdditional = searchActive || (isPremium() && filters.nzOnly);
+  const source = (needsAdditional && ADDITIONAL_BULLS) ? BULLS.concat(ADDITIONAL_BULLS) : BULLS;
   return source.filter(passesFilters).map(b => ({...b, score: computeScore(b, weights)}));
 }
 
@@ -1802,6 +1870,8 @@ function renderSidebar(){
         </label>
       `).join('')}
       <p class="foot-note">Uncheck all to show all of the above studs.</p>
+      <label class="check" style="margin-top:10px;"><input type="checkbox" id="f_nz" ${filters.nzOnly?'checked':''}> NZ catalogued bulls only</label>
+      <p class="foot-note">Holsteins in the 2026 World Wide Sires, Semex, ST Genetics and Samen NZ catalogues.</p>
     </div>
 
     <div class="panel">
@@ -2010,6 +2080,7 @@ function renderSidebar(){
   // (it now defaults to collapsed) — guard each, same pattern already used
   // for myPreferencesBtn elsewhere in this function.
   if(document.getElementById('f_a2')) document.getElementById('f_a2').onchange = e => { filters.a2Only = e.target.checked; render(); };
+  if(document.getElementById('f_nz')) document.getElementById('f_nz').onchange = e => { filters.nzOnly = e.target.checked; render(); };
   if(document.getElementById('f_polled')) document.getElementById('f_polled').onchange = e => { filters.polledOnly = e.target.checked; render(); };
   if(document.getElementById('f_red')) document.getElementById('f_red').onchange = e => { filters.redOnly = e.target.checked; render(); };
   if(document.getElementById('f_haplo')) document.getElementById('f_haplo').onchange = e => { filters.excludeHaplotype = e.target.checked; render(); };
@@ -2091,7 +2162,7 @@ function renderSidebar(){
       filters.ranges = {};
       filters.a2Only = false;
       filters.polledOnly = false;
-      filters.redOnly = false;
+      filters.redOnly = false; filters.nzOnly = false;
       filters.excludeHaplotype = false;
       filters.excludeClones = false;
       filters.studGroups = Object.fromEntries(STUD_GROUPS.map(g => [g.key, false]));
@@ -2189,21 +2260,101 @@ function renderShortlistBody(){
   });
 }
 
-function exportShortlist(){
+// Columns of the shortlist CSV, in order. `code` marks the traits checked for
+// the "Negative" column and is the short name used there.
+const EXPORT_COLUMNS = [
+  {key:'name', head:'Name'},
+  {key:'naab', head:'NAAB'},
+  {key:'reg', head:'Registration'},
+  {key:'sirestack', head:'Sire stack'},
+  {key:'a2', head:'Beta casein'},
+  {key:'rel', head:'Reliability'},
+  {key:'negative', head:'Negative'},
+  {key:'nm', head:'Net merit $'},
+  {key:'fat', head:'Fat (FAT)', code:'FAT'},
+  {key:'pro', head:'Protein (PRO)', code:'PRO'},
+  {key:'milk', head:'Milk (MLK)', code:'MLK'},
+  {key:'dpr', head:'Daughter pregnancy rate (DPR)', code:'DPR'},
+  {key:'sce', head:'Sire calving ease (SCE)', code:'SCE'},
+  {key:'liv', head:'Cow livability (LIV)', code:'LIV'},
+  {key:'mas', head:'Mastitis resistance (MAS)', code:'MAS'},
+  {key:'pl', head:'Productive life (PL)', code:'PL'},
+  {key:'scs', head:'Somatic cell score (SCS)', code:'SCS'},
+  {key:'rpa', head:'Rump angle (RPA)', code:'RPA'},
+  {key:'ucl', head:'Udder cleft (UCL)', code:'UCL'},
+  {key:'tlg', head:'Teat length (TLG)', code:'TLG'},
+  {key:'cw', head:'Chest width (CW)', code:'CW'},
+  {key:'bd', head:'Body depth (BD)', code:'BD'},
+  {key:'sta', head:'Stature (STA)', code:'STA'},
+  {key:'hhrating', head:'Hoof health (HH)', code:'HH'},
+  {key:'msprating', head:'Milking speed (MSP)', code:'MSP'},
+  {key:'bcs', head:'Body condition score (BCS)', code:'BCS'},
+  {key:'rfi', head:'Residual feed intake (RFI)', code:'RFI'},
+  {key:'ruh', head:'Rear udder height (RUH)', code:'RUH'},
+  {key:'ruw', head:'Rear udder width (RUW)', code:'RUW'},
+  {key:'ftp', head:'Front teat placement (FTP)', code:'FTP'},
+  {key:'rtp', head:'Rear teat placement (RTP)', code:'RTP'},
+  {key:'score', head:'Score'},
+];
+
+// Mean and standard deviation of each exported trait among proven sires
+// under REFERENCE_MAX_AGE_YEARS old (reliability >= 85%) — the same reference
+// population as AVG/MAD, worked out from the loaded data so it needs no
+// update on a data refresh.
+function exportTraitStats(){
+  const refPop = referencePopulation();
+  const stats = {};
+  EXPORT_COLUMNS.filter(c => c.code).forEach(({key}) => {
+    const vals = refPop.map(b => b[key]).filter(v => typeof v === 'number');
+    if(vals.length < 2) return;
+    const mean = vals.reduce((a,b)=>a+b, 0) / vals.length;
+    const sd = Math.sqrt(vals.reduce((a,b)=>a+(b-mean)**2, 0) / (vals.length-1));
+    stats[key] = {mean, sd};
+  });
+  return stats;
+}
+
+// Codes of the traits where a bull is more than 1 SD from the average on the
+// unfavourable side. Which side that is follows the scoring model:
+//  - traits with an optimum: further from the optimum than the average is
+//  - milk: follows the sign of the milk price entered (0 = never flagged)
+//  - everything else: SIGN
+function negativeTraits(b, stats){
+  return EXPORT_COLUMNS.filter(({key, code}) => {
+    const v = b[key];
+    if(!code || !stats[key] || typeof v !== 'number') return false;
+    const {mean, sd} = stats[key];
+    if(Math.abs(v - mean) <= sd) return false;
+    const t = TRAITS.find(t => t.key === key);
+    if(t.deviation || (TOGGLEABLE_DEVIATION[key] && !useOriginalDirection[key])){
+      const optimum = t.optimum ?? 0;
+      return Math.abs(v - optimum) > Math.abs(mean - optimum);
+    }
+    const sign = key === 'milk' ? Math.sign(economicValues.milkPrice) : SIGN[key];
+    return (v - mean) * sign < 0;
+  }).map(c => c.code).join(', ');
+}
+
+async function exportShortlist(){
   if(!isPremium()){
     promptUpgrade('Downloading your starred list as a CSV is a Premium feature.');
     return;
   }
+  // Starred bulls can come from the additional file, which may not be loaded
+  // yet this session; without it they would be left out of the CSV.
+  const known = new Set(BULLS.map(b => b.naab || b.name));
+  if([...shortlist].some(id => !known.has(id))) await ensureAdditionalBullsLoaded();
   const weights = pctToWeights(pcts);
+  const stats = exportTraitStats();
   const allKnownBulls = ADDITIONAL_BULLS ? BULLS.concat(ADDITIONAL_BULLS) : BULLS;
-  const items = allKnownBulls.filter(b => shortlist.has(b.naab || b.name)).map(b=>({...b, score:computeScore(b, weights)}));
-  const cols = ['name','naab','reg','a2','rel','nm','fat','pro','milk','dpr','sce','liv','mas','pl','scs','rpa','ucl','tlg','cw','bd','sta','hhrating','msprating','bcs','rfi','ruh','ruw','ftp','rtp','score'];
-  const rows = [cols.join(',')].concat(items.map(b => cols.map(c => {
-    let v = c==='score' ? b.score.toFixed(1) : b[c];
-    if(v===undefined||v===null) v='';
-    v = String(v).replace(/"/g,'""');
-    return /[,"]/.test(v) ? `"${v}"` : v;
-  }).join(',')));
+  const items = allKnownBulls.filter(b => shortlist.has(b.naab || b.name))
+    .map(b=>({...b, score:computeScore(b, weights).toFixed(1), negative:negativeTraits(b, stats)}));
+  const csvCell = v => {
+    v = String(v ?? '').replace(/"/g,'""');
+    return /[,"\n]/.test(v) ? `"${v}"` : v;
+  };
+  const rows = [EXPORT_COLUMNS.map(c => csvCell(c.head)).join(',')]
+    .concat(items.map(b => EXPORT_COLUMNS.map(c => csvCell(b[c.key])).join(',')));
   const blob = new Blob([rows.join('\n')], {type:'text/csv'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -2311,6 +2462,8 @@ function wireExportTopBtn(){
 
 function renderMain(){
   const el = document.getElementById('main');
+  const nzActive = isPremium() && filters.nzOnly;
+  if(nzActive) ensureAdditionalBullsLoaded(); // re-renders this table once loaded
   let list = getFiltered();
   list.sort((a,b) => {
     let av = a[sortKey], bv = b[sortKey];
@@ -2331,7 +2484,7 @@ function renderMain(){
 
   const toolbar = `
     <div class="toolbar">
-      <div class="stats"><b>${list.length.toLocaleString()}</b> of ${BULLS.length.toLocaleString()} bulls match your filters
+      <div class="stats"><b>${list.length.toLocaleString()}</b> of ${(nzActive ? NZ_CATALOGUE_NAABS.size : BULLS.length).toLocaleString()} ${nzActive ? 'NZ catalogued ' : ''}bulls match your filters${nzActive && !ADDITIONAL_BULLS ? ' (loading more…)' : ''}
         ${hasMore ? ` — showing top <b>${shown.length.toLocaleString()}</b> by current sort` : ''}</div>
       <div class="column-picker${columnsOpen ? ' mobile-open' : ''}">
         <span class="column-picker-label">Columns:</span>
@@ -2420,6 +2573,7 @@ function getActiveFilterInfo(){
   if(filters.redOnly) descriptions.push('Red factor only');
   if(filters.excludeHaplotype) descriptions.push('Exclude genetic recessive carriers');
   if(filters.excludeClones) descriptions.push('Exclude clones');
+  if(filters.nzOnly) descriptions.push('NZ catalogued bulls only');
   const checkedStudGroups = STUD_GROUPS.filter(g => filters.studGroups[g.key]);
   if(checkedStudGroups.length > 0) descriptions.push('Marketing company: ' + checkedStudGroups.map(g=>g.label).join(', '));
   for(const traitKey in filters.genotypeFilters){
@@ -2457,7 +2611,7 @@ function updateRangeFilterUI(){
   if(wrapEl){
     wrapEl.innerHTML = count>0 ? `<button class="reset-link" id="clearRanges">Clear all filters</button>` : '';
     const btn = document.getElementById('clearRanges');
-    if(btn) btn.onclick = () => { filters.ranges = {}; filters.a2Only = false; filters.polledOnly = false; filters.redOnly = false; filters.excludeHaplotype = false; filters.excludeClones = false; filters.studGroups = Object.fromEntries(STUD_GROUPS.map(g => [g.key, false])); filters.genotypeFilters = {}; render(); };
+    if(btn) btn.onclick = () => { filters.ranges = {}; filters.a2Only = false; filters.polledOnly = false; filters.redOnly = false; filters.nzOnly = false; filters.excludeHaplotype = false; filters.excludeClones = false; filters.studGroups = Object.fromEntries(STUD_GROUPS.map(g => [g.key, false])); filters.genotypeFilters = {}; render(); };
   }
 }
 
