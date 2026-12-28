@@ -728,7 +728,7 @@ const SIGN = {
 const TRAITS = [
   // fat/pro/milk are no longer independently weighted here — see 'econprod'
   // below. They're kept in TRAITS (still visible on the bull detail page,
-  // column picker, and CSV export as raw PTA values), just excluded from
+  // column picker, and Excel export as raw PTA values), just excluded from
   // the sidebar's slider list and forced to pcts=0 everywhere pcts gets
   // set (see withAllTraitKeys), so a stale saved weight from before this
   // change can never silently contribute to scoring again.
@@ -1946,7 +1946,7 @@ function renderSidebar(){
         // combined into one $-value using the prices entered here (see
         // econprod in TRAITS/pctToWeights), since fixed per-lb prices
         // wouldn't reflect real regional/processor pricing differences.
-        // They stay visible elsewhere (bull detail page, columns, CSV
+        // They stay visible elsewhere (bull detail page, columns, Excel
         // export) as raw PTA values — just excluded from this slider list.
         const unitLabel = economicPriceUnit === 'kg' ? 'kg' : 'lb';
         const toDisplay = v => economicPriceUnit === 'kg' ? (v * LB_PER_KG) : v;
@@ -2260,41 +2260,42 @@ function renderShortlistBody(){
   });
 }
 
-// Columns of the shortlist CSV, in order. `code` marks the traits checked for
-// the "Negative" column and is the short name used there.
+// Columns of the shortlist Excel file, in order. `head` is the full
+// description (row 1) and `code` the abbreviation (row 2). Columns marked
+// `trait` are checked for the "Negative" column, which lists their codes.
 const EXPORT_COLUMNS = [
-  {key:'name', head:'Name'},
-  {key:'naab', head:'NAAB'},
-  {key:'reg', head:'Registration'},
-  {key:'sirestack', head:'Sire stack'},
-  {key:'a2', head:'Beta casein'},
-  {key:'rel', head:'Reliability'},
-  {key:'negative', head:'Negative'},
-  {key:'nm', head:'Net merit $'},
-  {key:'fat', head:'Fat (FAT)', code:'FAT'},
-  {key:'pro', head:'Protein (PRO)', code:'PRO'},
-  {key:'milk', head:'Milk (MLK)', code:'MLK'},
-  {key:'dpr', head:'Daughter pregnancy rate (DPR)', code:'DPR'},
-  {key:'sce', head:'Sire calving ease (SCE)', code:'SCE'},
-  {key:'liv', head:'Cow livability (LIV)', code:'LIV'},
-  {key:'mas', head:'Mastitis resistance (MAS)', code:'MAS'},
-  {key:'pl', head:'Productive life (PL)', code:'PL'},
-  {key:'scs', head:'Somatic cell score (SCS)', code:'SCS'},
-  {key:'rpa', head:'Rump angle (RPA)', code:'RPA'},
-  {key:'ucl', head:'Udder cleft (UCL)', code:'UCL'},
-  {key:'tlg', head:'Teat length (TLG)', code:'TLG'},
-  {key:'cw', head:'Chest width (CW)', code:'CW'},
-  {key:'bd', head:'Body depth (BD)', code:'BD'},
-  {key:'sta', head:'Stature (STA)', code:'STA'},
-  {key:'hhrating', head:'Hoof health (HH)', code:'HH'},
-  {key:'msprating', head:'Milking speed (MSP)', code:'MSP'},
-  {key:'bcs', head:'Body condition score (BCS)', code:'BCS'},
-  {key:'rfi', head:'Residual feed intake (RFI)', code:'RFI'},
-  {key:'ruh', head:'Rear udder height (RUH)', code:'RUH'},
-  {key:'ruw', head:'Rear udder width (RUW)', code:'RUW'},
-  {key:'ftp', head:'Front teat placement (FTP)', code:'FTP'},
-  {key:'rtp', head:'Rear teat placement (RTP)', code:'RTP'},
-  {key:'score', head:'Score'},
+  {key:'name', head:'Name', code:'NAME', width:34},
+  {key:'naab', head:'NAAB Code', code:'NAAB', width:13},
+  {key:'reg', head:'Registration Number', code:'REG', width:20},
+  {key:'sirestack', head:'Sire Stack', code:'STACK', width:36},
+  {key:'a2', head:'Beta Casein', code:'BETA', width:9},
+  {key:'rel', head:'Reliability', code:'REL', width:11},
+  {key:'negative', head:'Negative', code:'NEG', width:46},
+  {key:'nm', head:'Net Merit $', code:'NM$'},
+  {key:'fat', head:'Fat', code:'FAT', trait:true},
+  {key:'pro', head:'Protein', code:'PRO', trait:true},
+  {key:'milk', head:'Milk', code:'MLK', trait:true},
+  {key:'dpr', head:'Daughter Pregnancy Rate', code:'DPR', trait:true},
+  {key:'sce', head:'Sire Calving Ease', code:'SCE', trait:true},
+  {key:'liv', head:'Cow Livability', code:'LIV', trait:true},
+  {key:'mas', head:'Mastitis Resistance', code:'MAS', trait:true},
+  {key:'pl', head:'Productive Life', code:'PL', trait:true},
+  {key:'scs', head:'Somatic Cell Score', code:'SCS', trait:true},
+  {key:'rpa', head:'Rump Angle', code:'RPA', trait:true},
+  {key:'ucl', head:'Udder Cleft', code:'UCL', trait:true},
+  {key:'tlg', head:'Teat Length', code:'TLG', trait:true},
+  {key:'cw', head:'Chest Width', code:'CW', trait:true},
+  {key:'bd', head:'Body Depth', code:'BD', trait:true},
+  {key:'sta', head:'Stature', code:'STA', trait:true},
+  {key:'hhrating', head:'Hoof Health', code:'HH', trait:true},
+  {key:'msprating', head:'Milking Speed', code:'MSP', trait:true},
+  {key:'bcs', head:'Body Condition Score', code:'BCS', trait:true},
+  {key:'rfi', head:'Residual Feed Intake', code:'RFI', trait:true},
+  {key:'ruh', head:'Rear Udder Height', code:'RUH', trait:true},
+  {key:'ruw', head:'Rear Udder Width', code:'RUW', trait:true},
+  {key:'ftp', head:'Front Teat Placement', code:'FTP', trait:true},
+  {key:'rtp', head:'Rear Teat Placement', code:'RTP', trait:true},
+  {key:'score', head:'Score', code:'SCORE', width:9},
 ];
 
 // Mean and standard deviation of each exported trait among proven sires
@@ -2304,7 +2305,7 @@ const EXPORT_COLUMNS = [
 function exportTraitStats(){
   const refPop = referencePopulation();
   const stats = {};
-  EXPORT_COLUMNS.filter(c => c.code).forEach(({key}) => {
+  EXPORT_COLUMNS.filter(c => c.trait).forEach(({key}) => {
     const vals = refPop.map(b => b[key]).filter(v => typeof v === 'number');
     if(vals.length < 2) return;
     const mean = vals.reduce((a,b)=>a+b, 0) / vals.length;
@@ -2320,9 +2321,9 @@ function exportTraitStats(){
 //  - milk: follows the sign of the milk price entered (0 = never flagged)
 //  - everything else: SIGN
 function negativeTraits(b, stats){
-  return EXPORT_COLUMNS.filter(({key, code}) => {
+  return EXPORT_COLUMNS.filter(({key, trait}) => {
     const v = b[key];
-    if(!code || !stats[key] || typeof v !== 'number') return false;
+    if(!trait || !stats[key] || typeof v !== 'number') return false;
     const {mean, sd} = stats[key];
     if(Math.abs(v - mean) <= sd) return false;
     const t = TRAITS.find(t => t.key === key);
@@ -2335,30 +2336,108 @@ function negativeTraits(b, stats){
   }).map(c => c.code).join(', ');
 }
 
+// Link for a bull's name in the export: his AI company's page (the same link
+// as on the bull detail page), or his page in this app if there isn't one.
+function exportBullUrl(b){
+  const link = bullExternalLink(b);
+  return link ? link.url : `${location.origin}${location.pathname}#bull/${encodeURIComponent(b.naab || b.name)}`;
+}
+
+// Builds the .xlsx itself (a zip of a few small XML files), so the export
+// needs no outside library and works offline.
+function buildShortlistXlsx(items){
+  const esc = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const colName = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i/26)) : '') + String.fromCharCode(65 + i%26);
+  // Cell styles, by position in cellXfs below: 0 text, 1 description row,
+  // 2 abbreviation row, 3 link, 4/5/6 numbers with 0/1/2 decimals.
+  const cell = (v, i, row, style) => {
+    if(v === null || v === undefined || v === '') return '';
+    const ref = `${colName(i)}${row}`;
+    if(typeof v === 'number') return `<c r="${ref}" s="${style}"><v>${v}</v></c>`;
+    return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+  };
+  const styleFor = (c, v) => {
+    if(c.key === 'name') return 3;
+    if(typeof v !== 'number') return 0;
+    return 4 + (c.key === 'score' ? 1 : (TRAIT_DECIMALS[c.key] ?? 0));
+  };
+  const lastCol = colName(EXPORT_COLUMNS.length - 1);
+  const lastRow = items.length + 2;
+  const rows = [
+    `<row r="1" ht="45" customHeight="1">${EXPORT_COLUMNS.map((c,i) => cell(c.head, i, 1, 1)).join('')}</row>`,
+    `<row r="2">${EXPORT_COLUMNS.map((c,i) => cell(c.code, i, 2, 2)).join('')}</row>`,
+    ...items.map((b,n) => `<row r="${n+3}">${EXPORT_COLUMNS.map((c,i) => cell(b[c.key], i, n+3, styleFor(c, b[c.key]))).join('')}</row>`),
+  ].join('');
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const PKG = 'http://schemas.openxmlformats.org/package/2006';
+  const CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  const files = {
+    '[Content_Types].xml': `${head}<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}.styles+xml"/></Types>`,
+    '_rels/.rels': `${head}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `${head}<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets><sheet name="Shortlist" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Shortlist!$A$2:$${lastCol}$${lastRow}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">Shortlist!$1:$2</definedName></definedNames></workbook>`,
+    'xl/_rels/workbook.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': `${head}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2D4A38"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    'xl/worksheets/sheet1.xml': `${head}<worksheet xmlns="${NS}" xmlns:r="${REL}"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B3" sqref="B3"/></sheetView></sheetViews><cols>${EXPORT_COLUMNS.map((c,i) => `<col min="${i+1}" max="${i+1}" width="${c.width ?? 12}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>${items.length ? `<hyperlinks>${items.map((b,n) => `<hyperlink ref="A${n+3}" r:id="rId${n+1}"/>`).join('')}</hyperlinks>` : ''}</worksheet>`,
+    'xl/worksheets/_rels/sheet1.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships">${items.map((b,n) => `<Relationship Id="rId${n+1}" Type="${REL}/hyperlink" Target="${esc(exportBullUrl(b))}" TargetMode="External"/>`).join('')}</Relationships>`,
+  };
+  return zipFiles(files);
+}
+
+// Minimal uncompressed zip: {path: text} -> Uint8Array.
+function zipFiles(files){
+  const table = Array.from({length:256}, (_, n) => { for(let k=0;k<8;k++) n = n&1 ? 0xEDB88320 ^ (n>>>1) : n>>>1; return n>>>0; });
+  const crc32 = bytes => { let c = 0xFFFFFFFF; for(const x of bytes) c = table[(c^x)&255] ^ (c>>>8); return (c^0xFFFFFFFF)>>>0; };
+  const enc = new TextEncoder();
+  const now = new Date();
+  const time = now.getHours()<<11 | now.getMinutes()<<5 | now.getSeconds()>>1;
+  const date = (now.getFullYear()-1980)<<9 | (now.getMonth()+1)<<5 | now.getDate();
+  const pack = fields => { // [size in bytes, value] pairs, little-endian
+    const out = new Uint8Array(fields.reduce((n,f) => n+f[0], 0)), dv = new DataView(out.buffer);
+    let at = 0;
+    for(const [size, v] of fields){ size === 2 ? dv.setUint16(at, v, true) : dv.setUint32(at, v, true); at += size; }
+    return out;
+  };
+  const body = [], directory = [];
+  let offset = 0, dirSize = 0;
+  for(const path in files){
+    const name = enc.encode(path), data = enc.encode(files[path]);
+    const shared = [[2,20],[2,0x0800],[2,0],[2,time],[2,date],[4,crc32(data)],[4,data.length],[4,data.length],[2,name.length],[2,0]];
+    const local = pack([[4,0x04034b50], ...shared]);
+    const central = pack([[4,0x02014b50],[2,20], ...shared, [2,0],[2,0],[2,0],[4,0],[4,offset]]);
+    body.push(local, name, data);
+    directory.push(central, name);
+    offset += local.length + name.length + data.length;
+    dirSize += central.length + name.length;
+  }
+  const count = Object.keys(files).length;
+  const parts = [...body, ...directory, pack([[4,0x06054b50],[2,0],[2,0],[2,count],[2,count],[4,dirSize],[4,offset],[2,0]])];
+  const out = new Uint8Array(parts.reduce((n,p) => n+p.length, 0));
+  let at = 0;
+  for(const p of parts){ out.set(p, at); at += p.length; }
+  return out;
+}
+
 async function exportShortlist(){
   if(!isPremium()){
-    promptUpgrade('Downloading your starred list as a CSV is a Premium feature.');
+    promptUpgrade('Downloading your starred list as an Excel file is a Premium feature.');
     return;
   }
   // Starred bulls can come from the additional file, which may not be loaded
-  // yet this session; without it they would be left out of the CSV.
+  // yet this session; without it they would be left out of the file.
   const known = new Set(BULLS.map(b => b.naab || b.name));
   if([...shortlist].some(id => !known.has(id))) await ensureAdditionalBullsLoaded();
   const weights = pctToWeights(pcts);
   const stats = exportTraitStats();
   const allKnownBulls = ADDITIONAL_BULLS ? BULLS.concat(ADDITIONAL_BULLS) : BULLS;
   const items = allKnownBulls.filter(b => shortlist.has(b.naab || b.name))
-    .map(b=>({...b, score:computeScore(b, weights).toFixed(1), negative:negativeTraits(b, stats)}));
-  const csvCell = v => {
-    v = String(v ?? '').replace(/"/g,'""');
-    return /[,"\n]/.test(v) ? `"${v}"` : v;
-  };
-  const rows = [EXPORT_COLUMNS.map(c => csvCell(c.head)).join(',')]
-    .concat(items.map(b => EXPORT_COLUMNS.map(c => csvCell(b[c.key])).join(',')));
-  const blob = new Blob([rows.join('\n')], {type:'text/csv'});
+    .map(b=>({...b, score:computeScore(b, weights), negative:negativeTraits(b, stats)}));
+  const blob = new Blob([buildShortlistXlsx(items)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = 'my_sire_shortlist.csv'; a.click();
+  a.href = url; a.download = 'my_sire_shortlist.xlsx'; a.click();
   URL.revokeObjectURL(url);
 }
 
@@ -2478,7 +2557,7 @@ function renderMain(){
   const cols = activeColumns();
   const hasMore = list.length > shown.length;
 
-  const exportTopBtn = `<button class="btn secondary export-top-btn" id="exportTopBtn" ${(isPremium() && shortlist.size===0)?'disabled':''}>${isPremium() ? '' : '🔒 '}Export shortlist (CSV) — ${shortlist.size} bull${shortlist.size===1?'':'s'}</button>`;
+  const exportTopBtn = `<button class="btn secondary export-top-btn" id="exportTopBtn" ${(isPremium() && shortlist.size===0)?'disabled':''}>${isPremium() ? '' : '🔒 '}Export shortlist (Excel) — ${shortlist.size} bull${shortlist.size===1?'':'s'}</button>`;
   const columnsTopBtn = `<button class="btn secondary columns-top-btn" id="columnsTopBtn">☰ Columns</button>`;
   const desktopToolbarRow = `<div class="desktop-toolbar-row">${exportTopBtn}${columnsTopBtn}</div>`;
 
