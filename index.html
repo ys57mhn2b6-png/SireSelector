@@ -2665,8 +2665,9 @@ function exportTraitStats(columns){
 // average, split by what that does to the selected score:
 //  - intermediate traits (scored against an optimum): negative when also more
 //    than 1 SD from that optimum, on either side; never positive
-//  - fat, protein, milk: follow the sign of the price entered. With no price,
-//    fat and protein count as higher-is-better and milk is not listed
+//  - fat, protein: follow the sign of the price entered, or higher-is-better
+//    with no price
+//  - milk: higher-is-better, and listed only when its price is above 0
 //  - everything else: SIGN
 // Only the traits being exported are considered.
 function standoutTraits(b, stats, columns){
@@ -2674,6 +2675,7 @@ function standoutTraits(b, stats, columns){
   columns.forEach(({key, code, trait}) => {
     const v = b[key];
     if(!trait || !stats[key] || typeof v !== 'number') return;
+    if(key === 'milk' && !(economicValues.milkPrice > 0)) return;
     const {mean, sd} = stats[key];
     if(Math.abs(v - mean) <= sd) return;
     const t = TRAITS.find(t => t.key === key);
@@ -2682,7 +2684,7 @@ function standoutTraits(b, stats, columns){
       return;
     }
     const price = {fat:economicValues.fatPrice, pro:economicValues.proPrice, milk:economicValues.milkPrice}[key];
-    const sign = Math.sign(price ?? 0) || (key === 'milk' ? 0 : SIGN[key]);
+    const sign = Math.sign(price ?? 0) || SIGN[key];
     const effect = (v - mean) * sign;
     if(effect > 0) positive.push(code);
     else if(effect < 0) negative.push(code);
@@ -2699,7 +2701,9 @@ function standoutNotes(stats, columns){
     .map(({code, t}) => `${code} (${t.optimum ?? 0})`);
   const run = new Date(Math.floor(DATA_RELEASE_DATE/10000), Math.floor(DATA_RELEASE_DATE/100)%100 - 1, 1)
     .toLocaleDateString('en-NZ', {month:'long', year:'numeric'});
-  const priced = traits.filter(c => ['fat','pro','milk'].includes(c.key)).map(c => c.code);
+  const milkCounts = economicValues.milkPrice > 0;
+  const priced = traits.filter(c => ['fat','pro'].includes(c.key) || (c.key === 'milk' && milkCounts)).map(c => c.code);
+  const milkLeftOut = traits.some(c => c.key === 'milk') && !milkCounts;
   return [
     'How the Positive and Negative columns were worked out',
     `Each bull is compared with the average of ${referencePopulation().length} proven sires: available bulls under ${REFERENCE_MAX_AGE_YEARS} years old with at least 85% reliability (${run} data).`,
@@ -2710,6 +2714,7 @@ function standoutNotes(stats, columns){
       'Those traits are never Positive. They are Negative when the bull is more than 1 SD from both the average and the ideal.',
     ] : []),
     ...(priced.length ? [`${priced.join(', ')}: the good direction follows the milk prices entered in the app.`] : []),
+    ...(milkLeftOut ? [`MLK is left out of both columns because its price in the app is ${economicValues.milkPrice < 0 ? 'negative' : 'zero'}.`] : []),
     'Only the traits shown in this spreadsheet are checked. SD measures how much bulls vary: about two-thirds are usually within 1 SD of the average.',
   ];
 }
