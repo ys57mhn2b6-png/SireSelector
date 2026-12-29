@@ -485,7 +485,7 @@ function ensureAdditionalBullsLoaded(){
       ADDITIONAL_BULLS.forEach(b => { if(b.a2 === '0') b.a2 = null; });
       additionalBullsLoading = false;
       const note = document.getElementById('searchLoadedNote');
-      if(note) note.innerHTML = `Searches the ${BULLS.length.toLocaleString()} available bulls from ABS, Alta, Select Sires/WWS, Semex and ST Genetics and other bulls with NAAB codes and US genomic or proven data.`;
+      if(note) note.innerHTML = `Searches the ${BULLS.length.toLocaleString()} available bulls from ABS/ Samen NZ, Alta, Select Sires/WWS, Semex, ST Genetics, Genex/ Samen NZ, CRV and other bulls with NAAB codes and US genomic or proven data.`;
       if(location.hash.startsWith('#bull/')){
         route(); // direct link to a bull's detail page — try resolving it now that data's in
       } else {
@@ -991,7 +991,7 @@ const PRESETS = {
   // Milking Speed at 5 each); Udder and Feet only weights Stature and
   // Feet & Legs Score, both at 5%, everything else in that group at 0.
   production:{label:'Production + US FM Milk Pricing', pcts: {fat:0,pro:0,milk:0,econprod:80,fatpct:0,propct:0,dpr:0,gl:0,sce:0,liv:0,mas:0,rfi:8,fs:0,efc:0,dce:0,ssb:0,dsb:0,hcr:0,ccr:0,fcs:0,nm:0,gm:0,cm:0,fm:0,tpi:0,hcc:0,bde:0,hlv:0,met:0,rpl:0,dab:0,ket:0,mfv:0,rpa:0,ucl:0,tlg:0,cw:0,bd:0,sta:2,hhrating:0,pl:0,scs:0,a2:0,ruh:0,ruw:0,ftp:0,rtp:0,msprating:0,bcs:0,trw:0,str:6,dfm:4,fta:0,rls:0,fua:0,udp:0,rlr:0,fls:0},
-    filters: { a2Only:false, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false} },
+    filters: { a2Only:false, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false} },
     direction: { rpa:false, sta:false, str:true, bde:false, trw:false, udp:false, tlg:false, ucl:false },
     economics: { fatPrice:5.01, proPrice:0, milkPrice:0.122, unit:'lb' },
     columns: ['rel','fat','pro','cw','bd','sta','fm','str','dfm','rfi'] },
@@ -1003,7 +1003,7 @@ const PRESETS = {
   // HLV 1.1, DSB 2.3, SCE 1.3, DCE 0.8, SSB 0.8, MFV 0.1, DAB 0.7,
   // KET 0.1, MAS 0.6, MET 0.4, RPL 0.3). Sums to exactly 100.
   health:    {label:'Health + US CM Milk Pricing', pcts: {fat:0,pro:0,milk:0,econprod:30,fatpct:0,propct:0,dpr:3.2,gl:0,sce:1.3,liv:8.9,mas:0.6,rfi:8,fs:0,efc:1.6,dce:0.8,ssb:0.8,dsb:2.3,hcr:0.8,ccr:2.7,fcs:0,nm:0,gm:0,cm:0,fm:0,tpi:0,hcc:0,bde:0,hlv:1.1,met:0.4,rpl:0.3,dab:0.7,ket:0.1,mfv:0.1,rpa:0,ucl:0,tlg:0,cw:0,bd:0,sta:2,hhrating:0,pl:19.2,scs:5.1,a2:0,ruh:0,ruw:0,ftp:0,rtp:0,msprating:0,bcs:0,trw:0,str:6,dfm:4,fta:0,rls:0,fua:0,udp:0,rlr:0,fls:0},
-    filters: { a2Only:true, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false} },
+    filters: { a2Only:true, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false} },
     direction: { rpa:false, sta:false, str:true, bde:false, trw:false, udp:false, tlg:false, ucl:false },
     economics: { fatPrice:5.01, proPrice:4.73, milkPrice:-0.02, unit:'lb' },
     columns: ['rel','fat','pro','dpr','sce','cm','rfi','liv','pl','scs'] },
@@ -1011,7 +1011,7 @@ const PRESETS = {
   // Type + US NM Milk Pricing: no Production/Health weighting beyond the
   // Body and Efficiency group; Udder and Feet carries most of the weight.
   type:      {label:'Type + US NM Milk Pricing', pcts: {fat:0,pro:0,milk:0,econprod:20,fatpct:0,propct:0,dpr:0,gl:0,sce:0,liv:0,mas:5,rfi:0,fs:0,efc:0,dce:0,ssb:0,dsb:5,hcr:0,ccr:0,fcs:0,nm:0,gm:0,cm:0,fm:0,tpi:0,hcc:0,bde:0,hlv:0,met:0,rpl:0,dab:0,ket:0,mfv:0,hhrating:5,rpa:1,ucl:2.2,tlg:1.3,cw:8,bd:4,sta:0,pl:5,scs:0,a2:0,ruh:6.1,ruw:5.1,ftp:1,rtp:1.3,msprating:0,bcs:0,trw:3,str:0,dfm:4,fta:0.6,rls:0.6,fua:4.2,udp:5.4,rlr:2.8,fls:9.4},
-    filters: { a2Only:false, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false} },
+    filters: { a2Only:false, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false} },
     direction: { rpa:false, sta:true, trw:true, bde:true, ucl:true, tlg:false },
     economics: { fatPrice:5.01, proPrice:3.33, milkPrice:0.022, unit:'lb' },
     columns: ['rel','nm','fat','pro','cw','bd','sta','fls','ruh','udp'] },
@@ -1024,7 +1024,7 @@ const PRESETS = {
   // alone uses one-directional scoring (reward strong, penalize frail).
   // Production and Health mirror these same direction settings.
   balanced:  {label:'Balanced + NZ Milk Pricing', pcts: {fat:0,pro:0,milk:0,econprod:30,fatpct:0,propct:0,dpr:5,gl:0,sce:5,liv:0,mas:5,rfi:5,fs:0,efc:0,dce:0,ssb:0,dsb:0,hcr:0,ccr:0,fcs:0,nm:0,gm:0,cm:0,fm:0,tpi:0,hcc:0,bde:0,hlv:0,met:0,rpl:0,dab:0,ket:0,mfv:0,rpa:3,ucl:0,tlg:5,cw:4,bd:3,sta:5,hhrating:5,pl:5,scs:0,a2:0,ruh:0,ruw:0,ftp:0,rtp:5,msprating:5,bcs:0,trw:0,str:0,dfm:0,fta:5,rls:0,fua:0,udp:0,rlr:0,fls:5},
-    filters: { relMin:70, a2Only:true, excludeClones:true, excludeHaplotype:true, cwMin:-1, bdMin:-1, studGroups:{select:true, abs:true, alta:true, semex:true, stg:true} },
+    filters: { relMin:70, a2Only:true, excludeClones:true, excludeHaplotype:true, cwMin:-1, bdMin:-1, studGroups:{select:true, abs:true, alta:true, semex:true, stg:true, genex:true, crv:true} },
     direction: { rpa:false, sta:false, str:true, bde:false, trw:false, udp:false, tlg:false, ucl:false },
     // Custom pricing, supplied as $6.38/kg fat, $6.38/kg protein,
     // -$0.08/kg milk — converted to $/lb here since that's the canonical
@@ -1102,12 +1102,23 @@ function withAllTraitKeys(weights){
   merged.a2 = 0; // slider removed (was non-functional anyway — bull.a2 is a genotype string, not a number)
   return merged;
 }
+// Copies saved filters, filling in companies added to the Marketing Company
+// filter since they were saved. Someone who had every company ticked then gets
+// the new ones ticked too; otherwise the new ones start unticked.
+function withAllStudGroups(saved){
+  const f = JSON.parse(JSON.stringify(saved));
+  const groups = f.studGroups || {};
+  const known = STUD_GROUPS.filter(g => g.key in groups);
+  const allTicked = known.length > 0 && known.every(g => groups[g.key]);
+  f.studGroups = Object.fromEntries(STUD_GROUPS.map(g => [g.key, g.key in groups ? groups[g.key] : allTicked]));
+  return f;
+}
 let pcts = {...PRESETS.production.pcts};
 // Reliability is filtered the same way as any other numeric trait — as a
 // min/max entry in filters.ranges (keyed 'rel') — rather than a separate
 // dedicated slider, so "Clear all filters" and the active-filter count/list
 // both cover it automatically instead of needing special-cased handling.
-let filters = {a2Only:false, excludeHaplotype:true, excludeClones:true, ranges:{}, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false}, genotypeFilters:{}, searchText:'', polledOnly:false, redOnly:false, nzOnly:false};
+let filters = {a2Only:false, excludeHaplotype:true, excludeClones:true, ranges:{}, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false}, genotypeFilters:{}, searchText:'', polledOnly:false, redOnly:false, nzOnly:false};
 // Health and Fertility and Udder and Feet have the most sliders/filters
 // of any groups, so their bodies start collapsed behind an expander to keep
 // the sidebar manageable on first load; Production stays always expanded.
@@ -1339,7 +1350,7 @@ async function loadPreferencesFromServer(){
   // filters/direction/economics are newer columns — older saved rows may
   // not have them yet, so only apply if present rather than wiping current
   // defaults.
-  if(data.filters) filters = JSON.parse(JSON.stringify(data.filters));
+  if(data.filters) filters = withAllStudGroups(data.filters);
   if(data.direction){
     if(data.direction.useOriginalDirection) useOriginalDirection = {...useOriginalDirection, ...data.direction.useOriginalDirection};
     if(data.direction.positiveDirection) positiveDirection = {...positiveDirection, ...data.direction.positiveDirection};
@@ -1461,7 +1472,7 @@ async function initAuth(){
     authProfile = null;
   }
   renderAccountBar();
-  render(); // the earlier route()/render() call ran before auth resolved, with everything defaulted to free-tier gating — re-render now that we actually know the real session/premium state
+  route(); // the earlier route() call ran before auth resolved, with everything defaulted to free-tier gating — redraw now that we know the real session/premium state. route(), not render(), so a bull page opened from a link isn't replaced by the list
 
   sb.auth.onAuthStateChange(async (_event, session) => {
     try {
@@ -1488,14 +1499,14 @@ async function initAuth(){
       console.error('Auth state change handling failed:', err);
     }
     renderAccountBar();
-    render();
+    route(); // keeps an open bull page open
   });
 }
 let sortKey = 'score', sortDir = -1;
 // ---------- NZ catalogued bulls ----------
-// NAAB codes of the Holsteins in the four NZ sire catalogues for 2026:
-// World Wide Sires NZ (Grazing and Global), Semex NZ, STgenetics NZ and
-// Samen NZ. Used by the "NZ catalogued bulls only" filter. Only bulls that
+// NAAB codes of the Holsteins in the NZ sire catalogues for 2026: World Wide
+// Sires NZ (Grazing and Global), Semex NZ, STgenetics NZ and Samen NZ, plus
+// the US Holsteins in CRV NZ's online catalogue (December 2026). Used by the "NZ catalogued bulls only" filter. Only bulls that
 // exist in the app's data can be listed, so NZ-bred bulls with no US proof
 // are absent. Update these lists when new catalogues come out.
 const NZ_CATALOGUES = {
@@ -1540,18 +1551,106 @@ const NZ_CATALOGUES = {
     '029HO22298', '029HO22349', '029HO22350', '029HO22353', '029HO22358', '029HO22392', '202HO17038', '202HO17078',
     '515HO00532',
   ],
+  crv: [
+    '097HO42627', '097HO42849', '097HO43021', '097HO43023', '097HO43024', '097HO43145', '097HO43178', '097HO43181',
+    '097HO43203', '097HO43232', '097HO43363', '097HO43435',
+  ],
 };
 const NZ_CATALOGUE_NAABS = new Set(Object.values(NZ_CATALOGUES).flat());
+
+// Prices per straw from the same 2026 catalogues, excluding GST, for the
+// export: conventional/sexed, with sexed marked Sx. Semex only publishes
+// volume pack prices, so those are the smallest pack's price per dose. Bulls
+// not listed have no published price (CRV NZ shows none). Update these with
+// NZ_CATALOGUES when new catalogues come out.
+const NZ_PRICES = {
+  '001HO16392':'$30.00', '001HO17103':'$30.00', '001HO17212':'$35.00/$75.00Sx',
+  '001HO17694':'$30.00', '001HO17779':'$30.00', '007HO12788':'$36.00Sx',
+  '007HO13839':'$62.00', '007HO14160':'$60.00/$72.00Sx', '007HO14454':'$42.00/$78.00Sx',
+  '007HO14681':'$36.00Sx', '007HO15069':'$18.00', '007HO15085':'$72.00/$96.00Sx',
+  '007HO15366':'$19.00', '007HO15524':'$72.00Sx', '007HO15769':'$19.00',
+  '007HO15804':'$22.00/$48.00Sx', '007HO15821':'$18.00', '007HO15948':'$18.00',
+  '007HO16071':'$16.00/$42.00Sx', '007HO16276':'$112.00/$165.00Sx', '007HO16295':'$54.00/$72.00Sx',
+  '007HO16406':'$16.00', '007HO16418':'$19.00', '007HO16485':'$28.00',
+  '007HO16549':'$18.00', '007HO16554':'$22.00', '007HO16672':'$22.00',
+  '007HO16744':'$23.00/$64.00Sx', '007HO16894':'$20.00/$56.00Sx', '007HO16935':'$34.00',
+  '007HO17142':'$36.00/$72.00Sx', '007HO17155':'$29.00/$66.00Sx', '007HO17200':'$112.00/$165.00Sx',
+  '007HO17333':'$24.00/$58.00Sx', '007HO17364':'$23.00', '007HO17370':'$26.00',
+  '007HO17379':'$62.00/$80.00Sx', '007HO17419':'$36.00/$74.00Sx', '007HO17436':'$85.00',
+  '007HO17521':'$28.00', '007HO17540':'$31.00/$70.00Sx', '007HO17648':'$84.00/$98.00Sx',
+  '007HO17700':'$58.00/$82.00Sx', '007HO17706':'$45.00/$88.00Sx', '007HO17773':'$28.00/$68.00Sx',
+  '007HO17806':'$30.00/$68.00Sx', '007HO17833':'$26.00', '007HO17871':'$26.00',
+  '007HO17884':'$27.00', '007HO18091':'$92.00/$118.00Sx', '007HO18093':'$42.00/$66.00Sx',
+  '007HO18132':'$27.00/$64.00Sx', '007HO18191':'$24.00', '007HO18219':'$44.00/$68.00Sx',
+  '011HO16234':'$30.00', '011HO16448':'$30.00', '011HO16760':'$28.00',
+  '011HO16810':'$28.00', '011HO16821':'$30.00', '011HO16973':'$30.00',
+  '011HO17166':'$30.00', '011HO17167':'$30.00', '011HO17763':'$30.00',
+  '014HO07328':'$14.00', '014HO14785':'$12.00', '014HO15223':'$30.00/$56.00Sx',
+  '014HO15312':'$18.00/$48.00Sx', '014HO15812':'$24.00/$48.00Sx', '014HO15929':'$25.00',
+  '014HO15932':'$28.00', '014HO16091':'$24.00', '014HO16144':'$25.00/$48.00Sx',
+  '014HO16181':'$23.00/$48.00Sx', '014HO16272':'$22.00', '014HO16316':'$16.00',
+  '014HO16393':'$18.00', '014HO16531':'$20.00', '014HO16585':'$16.00',
+  '014HO16637':'$16.00', '014HO16807':'$19.00', '014HO16834':'$12.00',
+  '014HO16856':'$19.00', '014HO16860':'$28.00', '014HO17012':'$26.00/$64.00Sx',
+  '014HO17231':'$26.00/$58.00Sx', '014HO17305':'$27.00', '014HO17393':'$34.00',
+  '014HO17550':'$36.00', '014HO17662':'$28.00', '014HO17764':'$32.00/$68.00Sx',
+  '014HO17765':'$32.00/$67.00Sx', '014HO17781':'$28.00', '014HO17955':'$32.00',
+  '014HO18063':'$32.00', '014HO18218':'$35.00/$72.00Sx', '029HO17478':'$30.00Sx',
+  '029HO17482':'$28.00/$58.00Sx', '029HO17784':'$18.00/$30.00Sx', '029HO17785':'$30.00Sx',
+  '029HO18693':'$24.00', '029HO19373':'$22.00/$30.00Sx', '029HO19518':'$32.00',
+  '029HO19734':'$28.00', '029HO19865':'$200.00Sx', '029HO20517':'$24.00',
+  '029HO20629':'$26.00', '029HO21119':'$24.00/$52.00Sx', '029HO21151':'$28.00',
+  '029HO21164':'$26.00', '029HO21197':'$26.00', '029HO21198':'$22.00/$52.00Sx',
+  '029HO21217':'$28.00/$52.00Sx', '029HO21224':'$28.00/$52.00Sx', '029HO21380':'$28.00/$52.00Sx',
+  '029HO21407':'$30.00', '029HO21450':'$30.00', '029HO21477':'$30.00',
+  '029HO21503':'$30.00', '029HO21522':'$30.00', '029HO21752':'$28.00/$52.00Sx',
+  '029HO21757':'$36.00', '029HO21809':'$32.00', '029HO21934':'$36.00',
+  '029HO21979':'$32.00', '029HO21994':'$32.00', '029HO22179':'$30.00',
+  '029HO22242':'$30.00', '029HO22251':'$32.00', '029HO22294':'$30.00',
+  '029HO22298':'$32.00', '029HO22349':'$32.00', '029HO22350':'$30.00',
+  '029HO22353':'$36.00', '029HO22358':'$30.00', '029HO22392':'$32.00',
+  '200HO11983':'$22.00/$45.00Sx (pack, to 31 Dec 2026)', '200HO12087':'$22.00 (pack, to 31 Dec 2026)', '200HO12448':'$25.00 (pack, to 31 Dec 2026)',
+  '200HO12534':'$22.00 (pack, to 31 Dec 2026)', '200HO12682':'$25.00 (pack, to 31 Dec 2026)', '200HO12732':'$25.00 (pack, to 31 Dec 2026)',
+  '200HO13161':'$25.00 (pack, to 31 Dec 2026)', '200HO13347':'$25.00 (pack, to 31 Dec 2026)', '200HO13369':'$25.00 (pack, to 31 Dec 2026)',
+  '200HO13376':'$22.00 (pack, to 31 Dec 2026)', '200HO13397':'$22.00/$45.00Sx (pack, to 31 Dec 2026)', '200HO13439':'$22.00 (pack, to 31 Dec 2026)',
+  '200HO13450':'$22.00 (pack, to 31 Dec 2026)', '200HO13482':'$25.00 (pack, to 31 Dec 2026)', '202HO17038':'$28.00',
+  '202HO17078':'$28.00', '250HO12961':'$85.00Sx', '250HO14134':'$48.00/$68.00Sx',
+  '250HO16115':'$42.00/$78.00Sx', '250HO16388':'$32.00/$60.00Sx', '250HO16474':'$14.00',
+  '250HO16497':'$32.00/$62.00Sx', '250HO16803':'$22.00', '250HO16979':'$54.00/$69.00Sx',
+  '250HO17118':'$32.00/$66.00Sx', '250HO17146':'$25.00', '250HO17270':'$34.00/$68.00Sx',
+  '250HO17404':'$48.00/$76.00Sx', '250HO17433':'$34.00/$74.00Sx', '250HO17671':'$30.00/$56.00Sx',
+  '250HO17715':'$28.00/$64.00Sx', '250HO17776':'$55.00/$84.00Sx', '250HO17793':'$36.00',
+  '250HO17817':'$68.00/$85.00Sx', '250HO18064':'$57.00/$62.00Sx', '513HO03190':'$32.00/$75.00Sx',
+  '515HO00383':'$42.00/$80.00Sx', '515HO00524':'$90.00Sx', '515HO00526':'$32.00',
+  '515HO00532':'$30.00', '515HO00574':'$28.00/$80.00Sx', '515HO00597':'$33.00/$82.00Sx',
+  '522HO04361':'$12.00', '522HO04435':'$36.00Sx', '522HO04530':'$42.00Sx',
+  '522HO04791':'$40.00Sx', '522HO04846':'$36.00Sx', '522HO05749':'$24.00/$55.00Sx',
+  '522HO05845':'$12.00/$42.00Sx', '522HO06329':'$22.00/$62.00Sx', '522HO06334':'$24.00/$55.00Sx',
+  '551HO03529':'$25.00/$45.00Sx', '551HO04281':'$40.00Sx', '551HO04447':'$22.00/$57.00Sx',
+  '551HO04463':'$12.00', '551HO04464':'$20.00/$38.00Sx', '551HO04549':'$40.00Sx',
+  '551HO04610':'$42.00/$80.00Sx', '551HO04632':'$26.00/$63.00Sx', '551HO04661':'$26.00/$55.00Sx',
+  '551HO04665':'$45.00Sx', '551HO04687':'$26.00/$63.00Sx', '551HO04907':'$22.00/$55.00Sx',
+  '551HO04952':'$26.00/$55.00Sx', '551HO05067':'$48.00Sx', '551HO05178':'$36.00/$78.00Sx',
+  '551HO05180':'$45.00Sx', '551HO05330':'$30.00/$65.00Sx', '551HO05513':'$40.00/$90.00Sx',
+  '551HO05572':'$26.00', '551HO05743':'$35.00/$78.00Sx', '551HO05928':'$32.00/$70.00Sx',
+  '551HO05964':'$35.00/$71.00Sx', '551HO06091':'$86.00Sx', '551HO06137':'$50.00/$93.00Sx',
+  '551HO06139':'$36.00/$73.00Sx', '551HO06254':'$42.00/$80.00Sx', '551HO06284':'$44.00/$84.00Sx',
+  '551HO06301':'$35.00/$71.00Sx', '551HO06537':'$85.00Sx', '566HO01359':'$12.00',
+  '777HO12156':'$25.00 (pack, to 31 Dec 2026)', '777HO12207':'$45.00Sx (pack, to 31 Dec 2026)', '777HO12261':'$22.00/$45.00Sx (pack, to 31 Dec 2026)',
+  '777HO12669':'$25.00 (pack, to 31 Dec 2026)', '777HO12691':'$22.00 (pack, to 31 Dec 2026)', '777HO13424':'$22.00 (pack, to 31 Dec 2026)',
+};
 
 let activePreset = 'production';
 
 // Stud/AI-company groupings by the first 3 digits of the NAAB code.
 const STUD_GROUPS = [
-  {key:'abs',     label:'ABS',          codes:['029','094']},
+  {key:'abs',     label:'ABS/ Samen NZ', codes:['029','094']},
   {key:'alta',    label:'Alta',         codes:['011']},
   {key:'select',  label:'Select Sires/ WWS', codes:['007','014','250','614','507','550','744','644','009']},
   {key:'semex',   label:'Semex',        codes:['200','777']},
   {key:'stg',     label:'ST Genetics',  codes:['551','522','643']},
+  {key:'genex',   label:'Genex/ Samen NZ', codes:['001']},
+  {key:'crv',     label:'CRV',          codes:['097']},
 ];
 const STUD_NAMED_CODES = new Set(STUD_GROUPS.filter(g => g.codes).flatMap(g => g.codes));
 
@@ -1584,23 +1683,41 @@ function nameSlug(name){
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-');
 }
+// CRV's bull pages use a random id, so each link has to be listed. These are
+// the US Holsteins in CRV NZ's online catalogue (December 2026):
+// https://shop.crv4all.co.nz/en/sires/dairy/usa-holstein
+const CRV_PAGES = {
+  '097HO43435':'09c0553f-444f-45ae-9901-3d0960160986-prizepick',
+  '097HO43145':'66154da5-4384-4662-80a3-96301876a305-gusto',
+  '097HO43363':'7a54eec5-3d47-4f10-9a0d-acee98b307ad-embellish',
+  '097HO43203':'28ca157a-61dc-486e-b89c-cfe6a90e644e-avicii',
+  '097HO42849':'276bdfdb-e679-4275-83c7-07ce33b7ed0c-columbo',
+  '097HO43181':'67c17b40-8074-448b-9ec5-d911e0452611-power-outage',
+  '097HO43232':'f916e4cf-c33f-4f66-b7d9-f952aecbb342-serengeti',
+  '097HO43021':'39079cd3-5022-4ae3-92f4-675a6617efce-provino',
+  '097HO43024':'92f5939c-8b51-44c6-a417-3e5b9def29e7-praxis',
+  '097HO43178':'9e498e01-b8ad-4cd9-8083-bfe3fac7850b-okocha',
+  '097HO43023':'591e0d3a-1d12-463f-893a-f6d70c9b904f-calvin-p',
+  '097HO42627':'d8c455a5-d426-4200-b8aa-538884bc095c-orono',
+};
 const STUD_LINK_BUILDERS = {
   select: b => `https://www.selectsires.com/bull-pages?naab=${stripPrefixZeros(b.naab)}`,
   abs:    b => `https://absbullsearch.absglobal.com/details/bull/${stripPrefixZeros(b.naab)}/D/USA/HO/EN/GBR/GBR?source=search`,
   alta:   b => `https://bullsearch.altagenetics.com/us/BS/Bull/${b.naab}`,
   genex:  b => `https://catalog.genex.coop/us/dairy/${nameSlug(b.name)}`,
+  crv:    b => CRV_PAGES[b.naab] ? `https://shop.crv4all.co.nz/en/sire/${CRV_PAGES[b.naab]}?base=holstein-us` : null,
   semex:  b => `https://www.semex.com/bull/0${b.naab}&lang=en&data=tpi`,
   stg:    b => `https://stgen.com/sire-directory/dairy-bull-usa.aspx?code=${b.naab}&language=english&title=stgen-${nameSlug(b.name)}`,
 };
-// Returns {url, company} for bulls whose stud is one of the six named
-// companies above, or null for "Other" / unrecognized prefixes / bulls
-// with no NAAB code at all.
+// Returns {url, company} for bulls whose stud has a link above, or null for
+// CRV bulls not in CRV_PAGES / unrecognized prefixes / bulls with no NAAB code.
 function bullExternalLink(b){
   if(typeof b.naab !== 'string' || !b.naab) return null;
   const prefix = studPrefix(b);
   const group = STUD_GROUPS.find(g => g.codes && g.codes.includes(prefix));
   if(!group || !STUD_LINK_BUILDERS[group.key]) return null;
-  return { url: STUD_LINK_BUILDERS[group.key](b), company: group.label };
+  const url = STUD_LINK_BUILDERS[group.key](b);
+  return url ? { url, company: group.label } : null;
 }
 
 function computeScore(b, weights){
@@ -1851,7 +1968,7 @@ function renderSidebar(){
           ${filters.searchText ? `<button class="search-clear-btn" id="searchClearBtn" type="button" title="Clear search">×</button>` : ''}
         </div>
       </div>
-      <p class="foot-note" id="searchLoadedNote">Searches the ${BULLS.length.toLocaleString()} available bulls from ABS, Alta, Select Sires/WWS, Semex and ST Genetics and other bulls with NAAB codes and US genomic or proven data.</p>
+      <p class="foot-note" id="searchLoadedNote">Searches the ${BULLS.length.toLocaleString()} available bulls from ABS/ Samen NZ, Alta, Select Sires/WWS, Semex, ST Genetics, Genex/ Samen NZ, CRV and other bulls with NAAB codes and US genomic or proven data.</p>
     </div>
 
     <div class="panel">
@@ -1871,7 +1988,7 @@ function renderSidebar(){
       `).join('')}
       <p class="foot-note">Uncheck all to show all of the above studs.</p>
       <label class="check" style="margin-top:10px;"><input type="checkbox" id="f_nz" ${filters.nzOnly?'checked':''}> NZ catalogued bulls only</label>
-      <p class="foot-note">Holsteins in the 2026 World Wide Sires, Semex, ST Genetics and Samen NZ catalogues.</p>
+      <p class="foot-note">Holsteins in the 2026 World Wide Sires, Semex, ST Genetics, Samen and CRV NZ catalogues.</p>
     </div>
 
     <div class="panel">
@@ -2048,7 +2165,7 @@ function renderSidebar(){
       pcts = withAllTraitKeys(savedPreferences.weights);
       activePreset = savedPreferences.active_preset || activePreset;
       if(!PRESETS[activePreset]) activePreset = 'production'; // guards against a removed preset (e.g. Balanced) still sitting in an old saved row
-      if(savedPreferences.filters) filters = JSON.parse(JSON.stringify(savedPreferences.filters));
+      if(savedPreferences.filters) filters = withAllStudGroups(savedPreferences.filters);
       if(savedPreferences.direction){
         if(savedPreferences.direction.useOriginalDirection) useOriginalDirection = {...useOriginalDirection, ...savedPreferences.direction.useOriginalDirection};
         if(savedPreferences.direction.positiveDirection) positiveDirection = {...positiveDirection, ...savedPreferences.direction.positiveDirection};
@@ -2266,17 +2383,19 @@ function renderShortlistBody(){
 //  - `trait`: exported only when the trait counts towards the selected score or
 //    has a filter on; also checked for the "Positive" and "Negative" columns
 //  - `fit`: width follows the longest entry
-//  - `filterOnly`: not part of the scoring model; exported when filtered on
+//  - `optional`: exported on the same rule, but never Positive or Negative
 const EXPORT_COLUMNS = [
   {key:'name', head:'Name', code:'NAME', width:34},
   {key:'naab', head:'NAAB Code', code:'NAAB', width:13},
   {key:'reg', head:'Registration Number', code:'REG', width:20},
+  {key:'company', head:'Marketing Company', code:'COMPANY', width:20},
+  {key:'nzprice', head:'NZ Price (+GST)', code:'NZ PRICE', fit:true},
   {key:'sirestack', head:'Sire Stack', code:'STACK', width:36},
-  {key:'a2', head:'Beta Casein', code:'BETA', width:9},
-  {key:'kappa', head:'Kappa Casein', code:'KAPPA', width:9, filterOnly:true},
-  {key:'polled', head:'Polled', code:'POLLED', width:9, filterOnly:true},
-  {key:'red', head:'Red Factor', code:'RED', width:9, filterOnly:true},
-  {key:'gfi', head:'Genomic Future Inbreeding', code:'GFI', filterOnly:true},
+  {key:'a2', head:'Beta Casein', code:'BETA', width:9, optional:true},
+  {key:'kappa', head:'Kappa Casein', code:'KAPPA', width:9, optional:true},
+  {key:'polled', head:'Polled', code:'POLLED', width:9, optional:true},
+  {key:'red', head:'Red Factor', code:'RED', width:9, optional:true},
+  {key:'gfi', head:'Genomic Future Inbreeding', code:'GFI', optional:true},
   {key:'rel', head:'Reliability', code:'REL', width:11},
   {key:'positive', head:'Positive', code:'POS', fit:true},
   {key:'negative', head:'Negative', code:'NEG', fit:true},
@@ -2347,12 +2466,13 @@ function exportColumns(){
   const price = {fat:economicValues.fatPrice, pro:economicValues.proPrice, milk:economicValues.milkPrice};
   const scored = key => pcts[key] > 0 || (pcts.econprod > 0 && !!price[key]);
   const filtered = key => {
+    if(key === 'a2' && filters.a2Only) return true;
     if(key === 'polled') return !!filters.polledOnly;
     if(key === 'red') return !!filters.redOnly;
     const r = filters.ranges[key];
     return (!!r && (r.min != null || r.max != null)) || Object.values(filters.genotypeFilters[key] || {}).some(Boolean);
   };
-  return EXPORT_COLUMNS.filter(c => (!c.trait && !c.filterOnly) || filtered(c.key) || (c.trait && scored(c.key)));
+  return EXPORT_COLUMNS.filter(c => (!c.trait && !c.optional) || filtered(c.key) || scored(c.key));
 }
 
 // Mean and standard deviation of each exported trait among proven sires
@@ -2401,6 +2521,18 @@ function standoutTraits(b, stats, columns){
   return {positive: positive.join(', '), negative: negative.join(', ')};
 }
 
+// Marketing company for the export: the app's company group for his stud code.
+// For codes in no group, the NZ company whose 2026 catalogue lists him, else
+// "Other" with the stud code.
+function marketingCompany(b){
+  const group = STUD_GROUPS.find(g => matchesStudGroup(b, g));
+  if(group) return group.label;
+  const nzLabels = {wws:'Select Sires/ WWS', semex:'Semex', stg:'ST Genetics', samen:'Samen NZ', crv:'CRV'};
+  const nz = Object.keys(NZ_CATALOGUES).filter(k => NZ_CATALOGUES[k].includes(b.naab));
+  if(nz.length) return nz.map(k => nzLabels[k]).join(', ');
+  return studPrefix(b) ? `Other (${studPrefix(b)})` : '';
+}
+
 // Link for a bull's name in the export: his AI company's page (the same link
 // as on the bull detail page), or his page in this app if there isn't one.
 function exportBullUrl(b){
@@ -2446,8 +2578,8 @@ function buildShortlistXlsx(items, columns){
     'xl/workbook.xml': `${head}<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets><sheet name="Shortlist" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Shortlist!$A$2:$${lastCol}$${lastRow}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">Shortlist!$1:$2</definedName></definedNames></workbook>`,
     'xl/_rels/workbook.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': `${head}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2D4A38"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-    'xl/worksheets/sheet1.xml': `${head}<worksheet xmlns="${NS}" xmlns:r="${REL}"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B3" sqref="B3"/></sheetView></sheetViews><cols>${columns.map((c,i) => `<col min="${i+1}" max="${i+1}" width="${widthOf(c)}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>${items.length ? `<hyperlinks>${items.map((b,n) => `<hyperlink ref="A${n+3}" r:id="rId${n+1}"/>`).join('')}</hyperlinks>` : ''}</worksheet>`,
-    'xl/worksheets/_rels/sheet1.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships">${items.map((b,n) => `<Relationship Id="rId${n+1}" Type="${REL}/hyperlink" Target="${esc(exportBullUrl(b))}" TargetMode="External"/>`).join('')}</Relationships>`,
+    'xl/worksheets/sheet1.xml': `${head}<worksheet xmlns="${NS}" xmlns:r="${REL}"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B3" sqref="B3"/></sheetView></sheetViews><cols>${columns.map((c,i) => `<col min="${i+1}" max="${i+1}" width="${widthOf(c)}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>${items.length ? `<hyperlinks>${items.map((b,n) => `<hyperlink ref="A${n+3}" r:id="rId${n+1}"${exportBullUrl(b).includes('#') ? ` location="${esc(exportBullUrl(b).split('#')[1])}"` : ''}/>`).join('')}</hyperlinks>` : ''}</worksheet>`,
+    'xl/worksheets/_rels/sheet1.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships">${items.map((b,n) => `<Relationship Id="rId${n+1}" Type="${REL}/hyperlink" Target="${esc(exportBullUrl(b).split('#')[0])}" TargetMode="External"/>`).join('')}</Relationships>`,
   };
   return zipFiles(files);
 }
@@ -2501,7 +2633,8 @@ async function exportShortlist(){
   const allKnownBulls = ADDITIONAL_BULLS ? BULLS.concat(ADDITIONAL_BULLS) : BULLS;
   const items = allKnownBulls.filter(b => shortlist.has(b.naab || b.name))
     .map(b=>({...b, score:computeScore(b, weights), ...standoutTraits(b, stats, columns),
-      polled:b.polled ? 'Yes' : 'No', red:b.red ? 'Yes' : 'No'}));
+      polled:b.polled ? 'Yes' : 'No', red:b.red ? 'Yes' : 'No', company:marketingCompany(b), nzprice:NZ_PRICES[b.naab]}))
+    .sort((x, y) => y.score - x.score);
   const blob = new Blob([buildShortlistXlsx(items, columns)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
