@@ -2690,6 +2690,30 @@ function standoutTraits(b, stats, columns){
   return {positive: positive.join(', '), negative: negative.join(', ')};
 }
 
+// Note under the exported table on how Positive and Negative were worked out.
+// Built from the settings in use, so keep it in step with standoutTraits.
+function standoutNotes(stats, columns){
+  const traits = columns.filter(c => c.trait && stats[c.key]);
+  const ideals = traits.map(c => ({code:c.code, t:TRAITS.find(t => t.key === c.key)}))
+    .filter(({t}) => t.deviation || (TOGGLEABLE_DEVIATION[t.key] && !useOriginalDirection[t.key]))
+    .map(({code, t}) => `${code} (${t.optimum ?? 0})`);
+  const run = new Date(Math.floor(DATA_RELEASE_DATE/10000), Math.floor(DATA_RELEASE_DATE/100)%100 - 1, 1)
+    .toLocaleDateString('en-NZ', {month:'long', year:'numeric'});
+  const priced = traits.filter(c => ['fat','pro','milk'].includes(c.key)).map(c => c.code);
+  return [
+    'How the Positive and Negative columns were worked out',
+    `Each bull is compared with the average of ${referencePopulation().length} proven sires: available bulls under ${REFERENCE_MAX_AGE_YEARS} years old with at least 85% reliability (${run} data).`,
+    'Positive: the bull is more than 1 standard deviation (SD) from the average, in the direction that improves the selected score.',
+    'Negative: the bull is more than 1 SD from the average, in the direction that lowers the selected score.',
+    ...(ideals.length ? [
+      `Some traits are best near an ideal value rather than high or low. In this export, with the ideal in brackets: ${ideals.join(', ')}.`,
+      'Those traits are never Positive. They are Negative when the bull is more than 1 SD from both the average and the ideal.',
+    ] : []),
+    ...(priced.length ? [`${priced.join(', ')}: the good direction follows the milk prices entered in the app.`] : []),
+    'Only the traits shown in this spreadsheet are checked. SD measures how much bulls vary: about two-thirds are usually within 1 SD of the average.',
+  ];
+}
+
 // Marketing company for the export: the app's company group for his stud code.
 // For codes in no group, the NZ company whose 2026 catalogue lists him, else
 // "Other" with the stud code.
@@ -2711,12 +2735,13 @@ function exportBullUrl(b){
 
 // Builds the .xlsx itself (a zip of a few small XML files), so the export
 // needs no outside library and works offline.
-function buildShortlistXlsx(items, columns){
+function buildShortlistXlsx(items, columns, notes = []){
   const esc = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const colName = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i/26)) : '') + String.fromCharCode(65 + i%26);
   // Cell styles, by position in cellXfs below: 0 text, 1 description row,
-  // 2 abbreviation row, 3 link, 4/5/6 numbers with 0/1/2 decimals.
+  // 2 abbreviation row, 3 link, 4/5/6 numbers with 0/1/2 decimals, 7 note
+  // heading, 8 note text.
   const cell = (v, i, row, style) => {
     if(v === null || v === undefined || v === '') return '';
     const ref = `${colName(i)}${row}`;
@@ -2730,11 +2755,13 @@ function buildShortlistXlsx(items, columns){
   };
   const widthOf = c => c.fit ? Math.max(20, ...items.map(b => String(b[c.key] ?? '').length * 1.1 + 4)) : (c.width ?? 12);
   const lastCol = colName(columns.length - 1);
-  const lastRow = items.length + 2;
+  const lastRow = items.length + 2; // of the table; the notes start two rows below
+  const noteRow = n => lastRow + 2 + n;
   const rows = [
     `<row r="1" ht="45" customHeight="1">${columns.map((c,i) => cell(c.head, i, 1, 1)).join('')}</row>`,
     `<row r="2">${columns.map((c,i) => cell(c.code, i, 2, 2)).join('')}</row>`,
     ...items.map((b,n) => `<row r="${n+3}">${columns.map((c,i) => cell(b[c.key], i, n+3, styleFor(c, b[c.key]))).join('')}</row>`),
+    ...notes.map((t,n) => `<row r="${noteRow(n)}">${cell(t, 0, noteRow(n), n ? 8 : 7)}</row>`),
   ].join('');
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -2746,8 +2773,8 @@ function buildShortlistXlsx(items, columns){
     '_rels/.rels': `${head}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     'xl/workbook.xml': `${head}<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets><sheet name="Shortlist" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Shortlist!$A$2:$${lastCol}$${lastRow}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">Shortlist!$1:$2</definedName></definedNames></workbook>`,
     'xl/_rels/workbook.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
-    'xl/styles.xml': `${head}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2D4A38"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-    'xl/worksheets/sheet1.xml': `${head}<worksheet xmlns="${NS}" xmlns:r="${REL}"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B3" sqref="B3"/></sheetView></sheetViews><cols>${columns.map((c,i) => `<col min="${i+1}" max="${i+1}" width="${widthOf(c)}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>${items.length ? `<hyperlinks>${items.map((b,n) => `<hyperlink ref="A${n+3}" r:id="rId${n+1}"${exportBullUrl(b).includes('#') ? ` location="${esc(exportBullUrl(b).split('#')[1])}"` : ''}/>`).join('')}</hyperlinks>` : ''}</worksheet>`,
+    'xl/styles.xml': `${head}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2D4A38"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    'xl/worksheets/sheet1.xml': `${head}<worksheet xmlns="${NS}" xmlns:r="${REL}"><dimension ref="A1:${lastCol}${notes.length ? noteRow(notes.length - 1) : lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B3" sqref="B3"/></sheetView></sheetViews><cols>${columns.map((c,i) => `<col min="${i+1}" max="${i+1}" width="${widthOf(c)}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>${items.length ? `<hyperlinks>${items.map((b,n) => `<hyperlink ref="A${n+3}" r:id="rId${n+1}"${exportBullUrl(b).includes('#') ? ` location="${esc(exportBullUrl(b).split('#')[1])}"` : ''}/>`).join('')}</hyperlinks>` : ''}</worksheet>`,
     'xl/worksheets/_rels/sheet1.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships">${items.map((b,n) => `<Relationship Id="rId${n+1}" Type="${REL}/hyperlink" Target="${esc(exportBullUrl(b).split('#')[0])}" TargetMode="External"/>`).join('')}</Relationships>`,
   };
   return zipFiles(files);
@@ -2804,7 +2831,7 @@ async function exportShortlist(){
     .map(b=>({...b, score:computeScore(b, weights), ...standoutTraits(b, stats, columns),
       polled:b.polled ? 'Yes' : 'No', red:b.red ? 'Yes' : 'No', company:marketingCompany(b), nzprice:wholeDollars(NZ_PRICES[b.naab]), nzab:NZ_AB_CODES[b.naab]}))
     .sort((x, y) => y.score - x.score);
-  const blob = new Blob([buildShortlistXlsx(items, columns)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const blob = new Blob([buildShortlistXlsx(items, columns, standoutNotes(stats, columns))], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = 'my_sire_shortlist.xlsx'; a.click();
