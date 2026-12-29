@@ -717,10 +717,10 @@ const SIGN = {
   gl:-1,
   // nm/gm/cm/fm/tpi/hcc: all higher-is-better composite indices.
   nm:1, gm:1, cm:1, fm:1, tpi:1, hcc:1,
-  // ftp/rtp/ucl/rls are deviation traits (see TRAITS below): SIGN here just
+  // ftp/rtp/rls are deviation traits (see TRAITS below): SIGN here just
   // means "more deviation = -1 direction", i.e. always subtracts from the
   // score as |value| grows, regardless of which way the value points.
-  ftp:-1, rtp:-1, ucl:-1, rls:-1,
+  ftp:-1, rtp:-1, rls:-1,
 };
 
 // Trait metadata: label, group, default % share of total absolute
@@ -2260,52 +2260,109 @@ function renderShortlistBody(){
   });
 }
 
-// Columns of the shortlist Excel file, in order. `head` is the full
-// description (row 1) and `code` the abbreviation (row 2). Columns marked
-// `trait` are checked for the "Negative" column, which lists their codes.
+// Every possible column of the shortlist Excel file, in order. `head` is the
+// full description (row 1) and `code` the abbreviation (row 2).
+//  - no flag: always exported
+//  - `trait`: exported only when the trait counts towards the selected score or
+//    has a filter on; also checked for the "Positive" and "Negative" columns
+//  - `fit`: width follows the longest entry
+//  - `filterOnly`: not part of the scoring model; exported when filtered on
 const EXPORT_COLUMNS = [
   {key:'name', head:'Name', code:'NAME', width:34},
   {key:'naab', head:'NAAB Code', code:'NAAB', width:13},
   {key:'reg', head:'Registration Number', code:'REG', width:20},
   {key:'sirestack', head:'Sire Stack', code:'STACK', width:36},
   {key:'a2', head:'Beta Casein', code:'BETA', width:9},
+  {key:'kappa', head:'Kappa Casein', code:'KAPPA', width:9, filterOnly:true},
+  {key:'polled', head:'Polled', code:'POLLED', width:9, filterOnly:true},
+  {key:'red', head:'Red Factor', code:'RED', width:9, filterOnly:true},
+  {key:'gfi', head:'Genomic Future Inbreeding', code:'GFI', filterOnly:true},
   {key:'rel', head:'Reliability', code:'REL', width:11},
-  {key:'negative', head:'Negative', code:'NEG', width:46},
+  {key:'positive', head:'Positive', code:'POS', fit:true},
+  {key:'negative', head:'Negative', code:'NEG', fit:true},
   {key:'nm', head:'Net Merit $', code:'NM$'},
   {key:'fat', head:'Fat', code:'FAT', trait:true},
   {key:'pro', head:'Protein', code:'PRO', trait:true},
   {key:'milk', head:'Milk', code:'MLK', trait:true},
+  {key:'fatpct', head:'Fat %', code:'FAT%', trait:true},
+  {key:'propct', head:'Protein %', code:'PRO%', trait:true},
+  {key:'gm', head:'Grazing Merit $', code:'GM$', trait:true},
+  {key:'cm', head:'Cheese Merit $', code:'CM$', trait:true},
+  {key:'fm', head:'Fluid Merit $', code:'FM$', trait:true},
+  {key:'tpi', head:'Total Performance Index', code:'TPI', trait:true},
   {key:'dpr', head:'Daughter Pregnancy Rate', code:'DPR', trait:true},
+  {key:'hcr', head:'Heifer Conception Rate', code:'HCR', trait:true},
+  {key:'ccr', head:'Cow Conception Rate', code:'CCR', trait:true},
+  {key:'fcs', head:'First Service to Conception', code:'FCS', trait:true},
+  {key:'efc', head:'Early First Calving', code:'EFC', trait:true},
+  {key:'gl', head:'Gestation Length', code:'GL', trait:true},
   {key:'sce', head:'Sire Calving Ease', code:'SCE', trait:true},
+  {key:'dce', head:'Daughter Calving Ease', code:'DCE', trait:true},
+  {key:'ssb', head:'Sire Stillbirth', code:'SSB', trait:true},
+  {key:'dsb', head:'Daughter Stillbirth', code:'DSB', trait:true},
   {key:'liv', head:'Cow Livability', code:'LIV', trait:true},
-  {key:'mas', head:'Mastitis Resistance', code:'MAS', trait:true},
+  {key:'hlv', head:'Heifer Livability', code:'HLV', trait:true},
   {key:'pl', head:'Productive Life', code:'PL', trait:true},
+  {key:'mas', head:'Mastitis Resistance', code:'MAS', trait:true},
   {key:'scs', head:'Somatic Cell Score', code:'SCS', trait:true},
-  {key:'rpa', head:'Rump Angle', code:'RPA', trait:true},
-  {key:'ucl', head:'Udder Cleft', code:'UCL', trait:true},
-  {key:'tlg', head:'Teat Length', code:'TLG', trait:true},
-  {key:'cw', head:'Chest Width', code:'CW', trait:true},
-  {key:'bd', head:'Body Depth', code:'BD', trait:true},
-  {key:'sta', head:'Stature', code:'STA', trait:true},
+  {key:'met', head:'Metritis Resistance', code:'MET', trait:true},
+  {key:'rpl', head:'Retained Placenta Resistance', code:'RPL', trait:true},
+  {key:'dab', head:'Displaced Abomasum', code:'DA', trait:true},
+  {key:'ket', head:'Ketosis', code:'KETO', trait:true},
+  {key:'mfv', head:'Milk Fever', code:'MFV', trait:true},
   {key:'hhrating', head:'Hoof Health', code:'HH', trait:true},
   {key:'msprating', head:'Milking Speed', code:'MSP', trait:true},
   {key:'bcs', head:'Body Condition Score', code:'BCS', trait:true},
   {key:'rfi', head:'Residual Feed Intake', code:'RFI', trait:true},
+  {key:'fs', head:'Feed Saved', code:'FS', trait:true},
+  {key:'hcc', head:'Holstein Conformation Composite', code:'HCC', trait:true},
+  {key:'sta', head:'Stature', code:'STA', trait:true},
+  {key:'str', head:'Strength', code:'STR', trait:true},
+  {key:'bde', head:'Body Depth', code:'BDE', trait:true},
+  {key:'cw', head:'Chest Width (Canadian)', code:'CW', trait:true},
+  {key:'bd', head:'Body Depth (Canadian)', code:'BD', trait:true},
+  {key:'dfm', head:'Dairy Form', code:'DFM', trait:true},
+  {key:'rpa', head:'Rump Angle', code:'RPA', trait:true},
+  {key:'trw', head:'Thurl Width', code:'TRW', trait:true},
+  {key:'rls', head:'Rear Legs-Side', code:'RLS', trait:true},
+  {key:'rlr', head:'Rear Legs-Rear', code:'RLR', trait:true},
+  {key:'fta', head:'Foot Angle', code:'FTA', trait:true},
+  {key:'fls', head:'Feet & Legs Score', code:'FLS', trait:true},
+  {key:'fua', head:'Fore Udder Attachment', code:'FUA', trait:true},
   {key:'ruh', head:'Rear Udder Height', code:'RUH', trait:true},
   {key:'ruw', head:'Rear Udder Width', code:'RUW', trait:true},
+  {key:'ucl', head:'Udder Cleft', code:'UCL', trait:true},
+  {key:'udp', head:'Udder Depth', code:'UDP', trait:true},
   {key:'ftp', head:'Front Teat Placement', code:'FTP', trait:true},
   {key:'rtp', head:'Rear Teat Placement', code:'RTP', trait:true},
+  {key:'tlg', head:'Teat Length', code:'TLG', trait:true},
   {key:'score', head:'Score', code:'SCORE', width:9},
 ];
+
+// The columns to export right now: the fixed ones, plus the traits that count
+// towards the selected score or have a filter on. Fat, protein and milk are
+// scored through Production (Economic Value), so each counts when that slider
+// is above 0 and its own price isn't 0.
+function exportColumns(){
+  const price = {fat:economicValues.fatPrice, pro:economicValues.proPrice, milk:economicValues.milkPrice};
+  const scored = key => pcts[key] > 0 || (pcts.econprod > 0 && !!price[key]);
+  const filtered = key => {
+    if(key === 'polled') return !!filters.polledOnly;
+    if(key === 'red') return !!filters.redOnly;
+    const r = filters.ranges[key];
+    return (!!r && (r.min != null || r.max != null)) || Object.values(filters.genotypeFilters[key] || {}).some(Boolean);
+  };
+  return EXPORT_COLUMNS.filter(c => (!c.trait && !c.filterOnly) || filtered(c.key) || (c.trait && scored(c.key)));
+}
 
 // Mean and standard deviation of each exported trait among proven sires
 // under REFERENCE_MAX_AGE_YEARS old (reliability >= 85%) — the same reference
 // population as AVG/MAD, worked out from the loaded data so it needs no
 // update on a data refresh.
-function exportTraitStats(){
+function exportTraitStats(columns){
   const refPop = referencePopulation();
   const stats = {};
-  EXPORT_COLUMNS.filter(c => c.trait).forEach(({key}) => {
+  columns.filter(c => c.trait).forEach(({key}) => {
     const vals = refPop.map(b => b[key]).filter(v => typeof v === 'number');
     if(vals.length < 2) return;
     const mean = vals.reduce((a,b)=>a+b, 0) / vals.length;
@@ -2315,25 +2372,33 @@ function exportTraitStats(){
   return stats;
 }
 
-// Codes of the traits where a bull is more than 1 SD from the average on the
-// unfavourable side. Which side that is follows the scoring model:
-//  - traits with an optimum: further from the optimum than the average is
-//  - milk: follows the sign of the milk price entered (0 = never flagged)
+// Codes of the exported traits where a bull is more than 1 SD from the
+// average, split by what that does to the selected score:
+//  - intermediate traits (scored against an optimum): negative when also more
+//    than 1 SD from that optimum, on either side; never positive
+//  - fat, protein, milk: follow the sign of the price entered. With no price,
+//    fat and protein count as higher-is-better and milk is not listed
 //  - everything else: SIGN
-function negativeTraits(b, stats){
-  return EXPORT_COLUMNS.filter(({key, trait}) => {
+// Only the traits being exported are considered.
+function standoutTraits(b, stats, columns){
+  const positive = [], negative = [];
+  columns.forEach(({key, code, trait}) => {
     const v = b[key];
-    if(!trait || !stats[key] || typeof v !== 'number') return false;
+    if(!trait || !stats[key] || typeof v !== 'number') return;
     const {mean, sd} = stats[key];
-    if(Math.abs(v - mean) <= sd) return false;
+    if(Math.abs(v - mean) <= sd) return;
     const t = TRAITS.find(t => t.key === key);
     if(t.deviation || (TOGGLEABLE_DEVIATION[key] && !useOriginalDirection[key])){
-      const optimum = t.optimum ?? 0;
-      return Math.abs(v - optimum) > Math.abs(mean - optimum);
+      if(Math.abs(v - (t.optimum ?? 0)) > sd) negative.push(code);
+      return;
     }
-    const sign = key === 'milk' ? Math.sign(economicValues.milkPrice) : SIGN[key];
-    return (v - mean) * sign < 0;
-  }).map(c => c.code).join(', ');
+    const price = {fat:economicValues.fatPrice, pro:economicValues.proPrice, milk:economicValues.milkPrice}[key];
+    const sign = Math.sign(price ?? 0) || (key === 'milk' ? 0 : SIGN[key]);
+    const effect = (v - mean) * sign;
+    if(effect > 0) positive.push(code);
+    else if(effect < 0) negative.push(code);
+  });
+  return {positive: positive.join(', '), negative: negative.join(', ')};
 }
 
 // Link for a bull's name in the export: his AI company's page (the same link
@@ -2345,7 +2410,7 @@ function exportBullUrl(b){
 
 // Builds the .xlsx itself (a zip of a few small XML files), so the export
 // needs no outside library and works offline.
-function buildShortlistXlsx(items){
+function buildShortlistXlsx(items, columns){
   const esc = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const colName = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i/26)) : '') + String.fromCharCode(65 + i%26);
@@ -2362,12 +2427,13 @@ function buildShortlistXlsx(items){
     if(typeof v !== 'number') return 0;
     return 4 + (c.key === 'score' ? 1 : (TRAIT_DECIMALS[c.key] ?? 0));
   };
-  const lastCol = colName(EXPORT_COLUMNS.length - 1);
+  const widthOf = c => c.fit ? Math.max(20, ...items.map(b => String(b[c.key] ?? '').length * 1.1 + 4)) : (c.width ?? 12);
+  const lastCol = colName(columns.length - 1);
   const lastRow = items.length + 2;
   const rows = [
-    `<row r="1" ht="45" customHeight="1">${EXPORT_COLUMNS.map((c,i) => cell(c.head, i, 1, 1)).join('')}</row>`,
-    `<row r="2">${EXPORT_COLUMNS.map((c,i) => cell(c.code, i, 2, 2)).join('')}</row>`,
-    ...items.map((b,n) => `<row r="${n+3}">${EXPORT_COLUMNS.map((c,i) => cell(b[c.key], i, n+3, styleFor(c, b[c.key]))).join('')}</row>`),
+    `<row r="1" ht="45" customHeight="1">${columns.map((c,i) => cell(c.head, i, 1, 1)).join('')}</row>`,
+    `<row r="2">${columns.map((c,i) => cell(c.code, i, 2, 2)).join('')}</row>`,
+    ...items.map((b,n) => `<row r="${n+3}">${columns.map((c,i) => cell(b[c.key], i, n+3, styleFor(c, b[c.key]))).join('')}</row>`),
   ].join('');
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -2380,7 +2446,7 @@ function buildShortlistXlsx(items){
     'xl/workbook.xml': `${head}<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets><sheet name="Shortlist" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Shortlist!$A$2:$${lastCol}$${lastRow}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">Shortlist!$1:$2</definedName></definedNames></workbook>`,
     'xl/_rels/workbook.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': `${head}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2D4A38"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-    'xl/worksheets/sheet1.xml': `${head}<worksheet xmlns="${NS}" xmlns:r="${REL}"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B3" sqref="B3"/></sheetView></sheetViews><cols>${EXPORT_COLUMNS.map((c,i) => `<col min="${i+1}" max="${i+1}" width="${c.width ?? 12}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>${items.length ? `<hyperlinks>${items.map((b,n) => `<hyperlink ref="A${n+3}" r:id="rId${n+1}"/>`).join('')}</hyperlinks>` : ''}</worksheet>`,
+    'xl/worksheets/sheet1.xml': `${head}<worksheet xmlns="${NS}" xmlns:r="${REL}"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B3" sqref="B3"/></sheetView></sheetViews><cols>${columns.map((c,i) => `<col min="${i+1}" max="${i+1}" width="${widthOf(c)}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>${items.length ? `<hyperlinks>${items.map((b,n) => `<hyperlink ref="A${n+3}" r:id="rId${n+1}"/>`).join('')}</hyperlinks>` : ''}</worksheet>`,
     'xl/worksheets/_rels/sheet1.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships">${items.map((b,n) => `<Relationship Id="rId${n+1}" Type="${REL}/hyperlink" Target="${esc(exportBullUrl(b))}" TargetMode="External"/>`).join('')}</Relationships>`,
   };
   return zipFiles(files);
@@ -2430,11 +2496,13 @@ async function exportShortlist(){
   const known = new Set(BULLS.map(b => b.naab || b.name));
   if([...shortlist].some(id => !known.has(id))) await ensureAdditionalBullsLoaded();
   const weights = pctToWeights(pcts);
-  const stats = exportTraitStats();
+  const columns = exportColumns();
+  const stats = exportTraitStats(columns);
   const allKnownBulls = ADDITIONAL_BULLS ? BULLS.concat(ADDITIONAL_BULLS) : BULLS;
   const items = allKnownBulls.filter(b => shortlist.has(b.naab || b.name))
-    .map(b=>({...b, score:computeScore(b, weights), negative:negativeTraits(b, stats)}));
-  const blob = new Blob([buildShortlistXlsx(items)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    .map(b=>({...b, score:computeScore(b, weights), ...standoutTraits(b, stats, columns),
+      polled:b.polled ? 'Yes' : 'No', red:b.red ? 'Yes' : 'No'}));
+  const blob = new Blob([buildShortlistXlsx(items, columns)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = 'my_sire_shortlist.xlsx'; a.click();
