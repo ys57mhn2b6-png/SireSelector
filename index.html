@@ -1682,6 +1682,12 @@ const NZ_PRICES = {
   '777HO13424':'$22.00 (pack, to 31 Dec 2026)',
 };
 
+// Prices are exported in whole dollars, rounded to the nearest ($59.95 -> $60).
+// NZ_PRICES keeps the exact catalogue prices.
+function wholeDollars(price){
+  return price && price.replace(/\$(\d+(?:\.\d+)?)/g, (m, n) => '$' + Math.round(Number(n)));
+}
+
 // NZ AB codes by NAAB code, for the export. Source: DairyNZ's BW Bull File
 // (Animal Evaluation run of 4 December 2026), linked from
 // https://www.dairynz.co.nz/resources/tools/bull-search/. It has no NAAB
@@ -2796,7 +2802,7 @@ async function exportShortlist(){
   const allKnownBulls = ADDITIONAL_BULLS ? BULLS.concat(ADDITIONAL_BULLS) : BULLS;
   const items = allKnownBulls.filter(b => shortlist.has(b.naab || b.name))
     .map(b=>({...b, score:computeScore(b, weights), ...standoutTraits(b, stats, columns),
-      polled:b.polled ? 'Yes' : 'No', red:b.red ? 'Yes' : 'No', company:marketingCompany(b), nzprice:NZ_PRICES[b.naab], nzab:NZ_AB_CODES[b.naab]}))
+      polled:b.polled ? 'Yes' : 'No', red:b.red ? 'Yes' : 'No', company:marketingCompany(b), nzprice:wholeDollars(NZ_PRICES[b.naab]), nzab:NZ_AB_CODES[b.naab]}))
     .sort((x, y) => y.score - x.score);
   const blob = new Blob([buildShortlistXlsx(items, columns)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url = URL.createObjectURL(blob);
