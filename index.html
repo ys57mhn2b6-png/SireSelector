@@ -225,6 +225,7 @@
   .range-inputs input[type=number]{
     width:0; flex:1 1 0; min-width:0; padding:4px 5px; font-size:11.5px; text-align:center;
   }
+  .range-inputs input[type=date]{width:0; flex:1 1 0; min-width:0; padding:4px 3px; font-size:11px;}
   .range-inputs span{font-size:10px; color:var(--slate); flex:0 0 auto;}
   .econ-price-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
   .econ-price-row label{display:flex; flex-direction:column; font-size:10.5px; color:var(--slate); gap:3px; flex:1 1 0; min-width:70px;}
@@ -240,7 +241,7 @@
     -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
     background:var(--green-deep); cursor:pointer; border:2px solid var(--paper); box-shadow:0 0 0 1px var(--green-deep);
   }
-  select, input[type=number], input[type=text]{
+  select, input[type=number], input[type=text], input[type=date]{
     font-family:'Inter',sans-serif; font-size:13px; padding:6px 8px; border:1px solid var(--line);
     border-radius:6px; background:var(--paper); color:var(--ink); width:100%;
   }
@@ -1118,7 +1119,7 @@ let pcts = {...PRESETS.production.pcts};
 // min/max entry in filters.ranges (keyed 'rel') — rather than a separate
 // dedicated slider, so "Clear all filters" and the active-filter count/list
 // both cover it automatically instead of needing special-cased handling.
-let filters = {a2Only:false, excludeHaplotype:true, excludeClones:true, ranges:{}, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false}, genotypeFilters:{}, searchText:'', polledOnly:false, redOnly:false, nzOnly:false};
+let filters = {a2Only:false, excludeHaplotype:true, excludeClones:true, ranges:{}, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false}, genotypeFilters:{}, searchText:'', polledOnly:false, redOnly:false, nzOnly:false, sireInclude:'', sireExclude:''};
 // Health and Fertility and Udder and Feet have the most sliders/filters
 // of any groups, so their bodies start collapsed behind an expander to keep
 // the sidebar manageable on first load; Production stays always expanded.
@@ -1915,6 +1916,52 @@ function computeScore(b, weights){
   return s;
 }
 
+const escHtml = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+// ---------- Sire stack include/exclude boxes ----------
+// Comma-separated sire names, matched against every sire in a bull's stack.
+// A name matches whole sires first, ignoring case, punctuation and any
+// polled/red ending ("Ranger" finds Ranger and Ranger-Red, but "Delta" doesn't
+// find Delta-Lambda). Only if there is no such sire does it match part of a
+// name ("Capt" finds Captain).
+const stackSires = b => (b.sirestack || '').split(' x ').map(s => s.trim()).filter(Boolean);
+const sireKey = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const sireBaseKey = s => sireKey(s.replace(/\*\s*[a-z]+/ig, '').trim().replace(/([\s-]+(pp?|po|red|rc))+$/i, ''));
+let sireNames = null; // [{name, full, base}], built once the bulls have loaded
+const sireTermCache = {};
+// Text of a box -> {names: Set of sires matched, missing: [names not found], any: whether anything was typed}
+function resolveSires(text){
+  const terms = (text || '').split(/[,;\n]/).map(s => s.trim()).filter(s => sireKey(s));
+  if(!sireNames && BULLS.length) sireNames = [...new Set(BULLS.flatMap(stackSires))].map(name => ({name, full:sireKey(name), base:sireBaseKey(name)}));
+  const names = new Set(), missing = [];
+  terms.forEach(term => {
+    const k = sireKey(term);
+    const found = (sireNames && sireTermCache[k]) || (() => {
+      const whole = (sireNames || []).filter(s => s.full === k || s.base === k);
+      const hits = whole.length || k.length < 3 ? whole : (sireNames || []).filter(s => s.full.includes(k));
+      return sireNames ? (sireTermCache[k] = hits.map(s => s.name)) : [];
+    })();
+    if(found.length) found.forEach(n => names.add(n)); else missing.push(term);
+  });
+  return {names, missing, any: terms.length > 0};
+}
+// The line under each box: which sires were matched, and in how many bulls.
+function sireHint(text){
+  const {names, missing, any} = resolveSires(text);
+  if(!any) return '';
+  const list = [...names], n = list.length ? BULLS.filter(b => stackSires(b).some(s => names.has(s))).length : 0;
+  const shown = list.slice(0, 6).join(', ') + (list.length > 6 ? ` and ${list.length - 6} more` : '');
+  return [
+    list.length ? `Matched: ${shown} (${n.toLocaleString()} available bull${n === 1 ? '' : 's'}).` : '',
+    missing.length ? `Not found in any sire stack: ${missing.join(', ')}.` : '',
+  ].filter(Boolean).join(' ');
+}
+
+// Dates of birth are numbers like 20230131 in the data; date boxes use 2023-01-31.
+const dobToInput = v => v ? String(v).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : '';
+const inputToDob = v => /^[12]\d{3}-\d{2}-\d{2}$/.test(v) ? +v.replace(/-/g, '') : null;
+const dobText = v => new Date(Math.floor(v/10000), Math.floor(v/100)%100 - 1, v%100).toLocaleDateString('en-NZ', {day:'numeric', month:'short', year:'numeric'});
+
 function passesFilters(b){
   const premium = isPremium();
   // All filtering below (reliability, genetics, marketing company, per-trait
@@ -1927,6 +1974,13 @@ function passesFilters(b){
     if(filters.nzOnly && !NZ_CATALOGUE_NAABS.has(b.naab)) return false;
     if(filters.excludeHaplotype && b.haplotype_carrier) return false;
     if(filters.excludeClones && typeof b.name === 'string' && b.name.endsWith('-ETN')) return false;
+    if(filters.sireInclude || filters.sireExclude){
+      const stack = stackSires(b);
+      const inc = resolveSires(filters.sireInclude), exc = resolveSires(filters.sireExclude);
+      if(inc.any && !stack.some(s => inc.names.has(s))) return false;
+      if(stack.some(s => exc.names.has(s))) return false;
+    }
+    // Date of birth is filters.ranges.birth, handled below with the ranges.
     // Reliability (rel) is handled generically below, as filters.ranges.rel —
     // same min/max mechanism as every other numeric trait.
   }
@@ -2016,7 +2070,7 @@ function renderSidebar(){
   const { count: activeFilterCount, descriptions: activeFilterDescriptions } = getActiveFilterInfo();
 
   // Hoisted so both the generic per-group loop below AND the standalone
-  // Indices panel (rendered separately, above Sires and Recessives) can
+  // Indices panel (rendered separately, above DOB, Sires and Recessives) can
   // share the exact same row markup — neither depends on which group's
   // closure it's called from, only on the trait `t` itself.
   const renderScoredRow = t => {
@@ -2166,10 +2220,34 @@ function renderSidebar(){
     </div>
 
     <div class="panel">
-      <h2>Sires and Recessives</h2>
+      <h2>DOB, Sires and Recessives</h2>
       ${(() => { const expanded = expandedGroups['Recessives'] !== false; return `
       <button class="expander-btn" data-expandkey="Recessives">${expanded ? '▲ Hide filters & scales' : '▼ Show filters & scales'}</button>
       ${expanded ? `
+      ${(() => { const r = filters.ranges.birth || {}; const hasRange = r.min != null || r.max != null; return `
+      <div class="slider-row">
+        <div class="top"><span class="name">Date of Birth (DOB)</span></div>
+        <div class="range-row">
+          <span class="range-label">Born from – to (either can be left blank)</span>
+          <div class="range-inputs">
+            <input type="date" data-dobkey="min" aria-label="Born from" value="${dobToInput(r.min)}">
+            <span>–</span>
+            <input type="date" data-dobkey="max" aria-label="Born to" value="${dobToInput(r.max)}">
+            ${hasRange ? `<button class="range-clear" data-rangekey="birth" title="Clear these dates">×</button>` : ''}
+          </div>
+        </div>
+      </div>`; })()}
+      <div class="slider-row">
+        <div class="top"><span class="name">Sire Stack</span></div>
+        <div class="desc">Looks at the sire, maternal grandsire and maternal great-grandsire. Separate names with commas.</div>
+        ${[['sireInclude', 'Only include bulls with any of these sires', 'e.g. Captain, Parfect'], ['sireExclude', 'Exclude bulls with any of these sires', 'e.g. Gameday, Lionel']].map(([key, label, eg]) => `
+        <div class="range-row">
+          <label class="range-label" for="f_${key}">${label}</label>
+          <input type="text" id="f_${key}" data-sirebox="${key}" placeholder="${eg}" autocomplete="off" spellcheck="false" value="${escHtml(filters[key] || '')}">
+          <div class="desc" id="hint_${key}" style="margin-top:3px;">${escHtml(sireHint(filters[key]))}</div>
+        </div>`).join('')}
+        <p class="foot-note">Bulls with no sire stack in the data are left out by the first box and kept by the second.</p>
+      </div>
       <div class="slider-row">
         <label class="check"><input type="checkbox" id="f_a2" ${filters.a2Only?'checked':''}> A2A2</label>
       </div>
@@ -2452,6 +2530,7 @@ function renderSidebar(){
       filters.excludeClones = false;
       filters.studGroups = Object.fromEntries(STUD_GROUPS.map(g => [g.key, false]));
       filters.genotypeFilters = {};
+      filters.sireInclude = filters.sireExclude = '';
       render();
     };
   }
@@ -2515,6 +2594,23 @@ function renderSidebar(){
       debouncedRenderMain(); // don't rebuild the sidebar mid-keystroke, just re-score the table
     };
   });
+  document.querySelectorAll('input[data-dobkey]').forEach(inp => {
+    inp.oninput = e => {
+      if(!filters.ranges.birth) filters.ranges.birth = {min:null, max:null};
+      filters.ranges.birth[e.target.dataset.dobkey] = inputToDob(e.target.value);
+      updateRangeFilterUI();
+      debouncedRenderMain();
+    };
+  });
+  document.querySelectorAll('input[data-sirebox]').forEach(inp => {
+    inp.oninput = e => {
+      const k = e.target.dataset.sirebox;
+      filters[k] = e.target.value;
+      document.getElementById('hint_' + k).textContent = sireHint(filters[k]);
+      updateRangeFilterUI();
+      debouncedRenderMain();
+    };
+  });
   document.querySelectorAll('.range-clear').forEach(btn => {
     btn.onclick = () => { delete filters.ranges[btn.dataset.rangekey]; render(); };
   });
@@ -2557,6 +2653,7 @@ const EXPORT_COLUMNS = [
   {key:'naab', head:'NAAB Code', code:'NAAB', width:13},
   {key:'nzab', head:'NZ AB Code', code:'NZ AB', width:11},
   {key:'reg', head:'Registration Number', code:'REG', width:20},
+  {key:'dob', head:'Date of Birth', code:'DOB', width:13},
   {key:'company', head:'Marketing Company', code:'COMPANY', width:20},
   {key:'nzprice', head:'NZ Price (+GST)', code:'NZ PRICE', fit:true},
   {key:'sirestack', head:'Sire Stack', code:'STACK', width:36},
@@ -2746,7 +2843,7 @@ function buildShortlistXlsx(items, columns, notes = []){
   const colName = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i/26)) : '') + String.fromCharCode(65 + i%26);
   // Cell styles, by position in cellXfs below: 0 text, 1 description row,
   // 2 abbreviation row, 3 link, 4/5/6 numbers with 0/1/2 decimals, 7 note
-  // heading, 8 note text.
+  // heading, 8 note text, 9 date.
   const cell = (v, i, row, style) => {
     if(v === null || v === undefined || v === '') return '';
     const ref = `${colName(i)}${row}`;
@@ -2756,6 +2853,7 @@ function buildShortlistXlsx(items, columns, notes = []){
   const styleFor = (c, v) => {
     if(c.key === 'name') return 3;
     if(typeof v !== 'number') return 0;
+    if(c.key === 'dob') return 9;
     return 4 + (c.key === 'score' ? 1 : (TRAIT_DECIMALS[c.key] ?? 0));
   };
   const widthOf = c => c.fit ? Math.max(20, ...items.map(b => String(b[c.key] ?? '').length * 1.1 + 4)) : (c.width ?? 12);
@@ -2778,7 +2876,7 @@ function buildShortlistXlsx(items, columns, notes = []){
     '_rels/.rels': `${head}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     'xl/workbook.xml': `${head}<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets><sheet name="Shortlist" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Shortlist!$A$2:$${lastCol}$${lastRow}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">Shortlist!$1:$2</definedName></definedNames></workbook>`,
     'xl/_rels/workbook.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
-    'xl/styles.xml': `${head}<styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2D4A38"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    'xl/styles.xml': `${head}<styleSheet xmlns="${NS}"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="d\\ mmm\\ yyyy"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2D4A38"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
     'xl/worksheets/sheet1.xml': `${head}<worksheet xmlns="${NS}" xmlns:r="${REL}"><dimension ref="A1:${lastCol}${notes.length ? noteRow(notes.length - 1) : lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="B3" sqref="B3"/></sheetView></sheetViews><cols>${columns.map((c,i) => `<col min="${i+1}" max="${i+1}" width="${widthOf(c)}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><autoFilter ref="A2:${lastCol}${lastRow}"/>${items.length ? `<hyperlinks>${items.map((b,n) => `<hyperlink ref="A${n+3}" r:id="rId${n+1}"${exportBullUrl(b).includes('#') ? ` location="${esc(exportBullUrl(b).split('#')[1])}"` : ''}/>`).join('')}</hyperlinks>` : ''}</worksheet>`,
     'xl/worksheets/_rels/sheet1.xml.rels': `${head}<Relationships xmlns="${PKG}/relationships">${items.map((b,n) => `<Relationship Id="rId${n+1}" Type="${REL}/hyperlink" Target="${esc(exportBullUrl(b).split('#')[0])}" TargetMode="External"/>`).join('')}</Relationships>`,
   };
@@ -2819,6 +2917,9 @@ function zipFiles(files){
   return out;
 }
 
+// 20230131 -> Excel's day number, so the date sorts and filters as a date.
+const excelDate = v => v ? Date.UTC(Math.floor(v/10000), Math.floor(v/100)%100 - 1, v%100) / 86400000 + 25569 : null;
+
 async function exportShortlist(){
   if(!isPremium()){
     promptUpgrade('Downloading your starred list as an Excel file is a Premium feature.');
@@ -2834,7 +2935,7 @@ async function exportShortlist(){
   const allKnownBulls = ADDITIONAL_BULLS ? BULLS.concat(ADDITIONAL_BULLS) : BULLS;
   const items = allKnownBulls.filter(b => shortlist.has(b.naab || b.name))
     .map(b=>({...b, score:computeScore(b, weights), ...standoutTraits(b, stats, columns),
-      polled:b.polled ? 'Yes' : 'No', red:b.red ? 'Yes' : 'No', company:marketingCompany(b), nzprice:wholeDollars(NZ_PRICES[b.naab]), nzab:NZ_AB_CODES[b.naab]}))
+      polled:b.polled ? 'Yes' : 'No', red:b.red ? 'Yes' : 'No', company:marketingCompany(b), dob:excelDate(b.birth), nzprice:wholeDollars(NZ_PRICES[b.naab]), nzab:NZ_AB_CODES[b.naab]}))
     .sort((x, y) => y.score - x.score);
   const blob = new Blob([buildShortlistXlsx(items, columns, standoutNotes(stats, columns))], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url = URL.createObjectURL(blob);
@@ -3055,6 +3156,8 @@ function getActiveFilterInfo(){
   if(filters.excludeHaplotype) descriptions.push('Exclude genetic recessive carriers');
   if(filters.excludeClones) descriptions.push('Exclude clones');
   if(filters.nzOnly) descriptions.push('NZ catalogued bulls only');
+  if(resolveSires(filters.sireInclude).any) descriptions.push('Sire stack includes: ' + escHtml(filters.sireInclude.trim()));
+  if(resolveSires(filters.sireExclude).any) descriptions.push('Sire stack excludes: ' + escHtml(filters.sireExclude.trim()));
   const checkedStudGroups = STUD_GROUPS.filter(g => filters.studGroups[g.key]);
   if(checkedStudGroups.length > 0) descriptions.push('Marketing company: ' + checkedStudGroups.map(g=>g.label).join(', '));
   for(const traitKey in filters.genotypeFilters){
@@ -3067,6 +3170,10 @@ function getActiveFilterInfo(){
   for(const key in filters.ranges){
     const r = filters.ranges[key];
     if(r.min == null && r.max == null) continue;
+    if(key === 'birth'){
+      descriptions.push('Date of Birth: ' + (r.min != null && r.max != null ? `${dobText(r.min)} \u2013 ${dobText(r.max)}` : r.min != null ? `from ${dobText(r.min)}` : `up to ${dobText(r.max)}`));
+      continue;
+    }
     const label = key === 'rel' ? 'Reliability' : (TRAITS.find(t => t.key === key)?.label || EXTRA_TRAITS.find(t => t.key === key)?.label || key);
     let desc;
     if(r.min != null && r.max != null) desc = `${label}: ${r.min}\u2013${r.max}`;
@@ -3092,7 +3199,7 @@ function updateRangeFilterUI(){
   if(wrapEl){
     wrapEl.innerHTML = count>0 ? `<button class="reset-link" id="clearRanges">Clear all filters</button>` : '';
     const btn = document.getElementById('clearRanges');
-    if(btn) btn.onclick = () => { filters.ranges = {}; filters.a2Only = false; filters.polledOnly = false; filters.redOnly = false; filters.nzOnly = false; filters.excludeHaplotype = false; filters.excludeClones = false; filters.studGroups = Object.fromEntries(STUD_GROUPS.map(g => [g.key, false])); filters.genotypeFilters = {}; render(); };
+    if(btn) btn.onclick = () => { filters.ranges = {}; filters.a2Only = false; filters.polledOnly = false; filters.redOnly = false; filters.nzOnly = false; filters.excludeHaplotype = false; filters.excludeClones = false; filters.studGroups = Object.fromEntries(STUD_GROUPS.map(g => [g.key, false])); filters.genotypeFilters = {}; filters.sireInclude = filters.sireExclude = ''; render(); };
   }
 }
 
