@@ -8,7 +8,7 @@
 //    several MB. It's cached the first time it's actually fetched
 //    (stale-while-revalidate), so repeat searches work offline too without
 //    penalizing first load.
-const CACHE_VERSION = 'v86';
+const CACHE_VERSION = 'v87';
 const APP_SHELL_CACHE = `sire-selector-shell-${CACHE_VERSION}`;
 const DATA_CACHE = `sire-selector-data-${CACHE_VERSION}`;
 
@@ -26,7 +26,10 @@ const APP_SHELL_FILES = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(APP_SHELL_CACHE)
-      .then(cache => cache.addAll(APP_SHELL_FILES))
+      // cache:'reload' skips the browser's own HTTP cache, which could otherwise
+      // hand back the previous index.html for several minutes after an upload
+      // and store it under the new version.
+      .then(cache => cache.addAll(APP_SHELL_FILES.map(f => new Request(f, {cache: 'reload'}))))
       .then(() => self.skipWaiting())
   );
 });

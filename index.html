@@ -1340,6 +1340,22 @@ async function savePreferencesToServer(){
   alert('Preferences saved.');
   render();
 }
+// Milk, fat and protein prices for saved preferences (call after activePreset
+// is set). Starts from the prices of the preset they were saved with, so a
+// saved row with no prices of its own — an older one, or one saved as 0/0/0
+// before default prices existed — doesn't keep whatever prices were in use
+// before it (Balanced would then get a positive US milk price). A single price
+// set to 0 on purpose is kept: only all three being 0 counts as "no prices".
+function applySavedEconomics(saved){
+  const { unit: presetUnit, ...presetPrices } = PRESETS[activePreset].economics || {};
+  economicValues = {...economicValues, ...presetPrices};
+  if(presetUnit) economicPriceUnit = presetUnit;
+  if(!saved) return;
+  const { unit, ...prices } = saved;
+  if(Object.values(prices).every(v => v === 0 || v == null)) return;
+  economicValues = {...economicValues, ...prices};
+  if(unit) economicPriceUnit = unit;
+}
 async function loadPreferencesFromServer(){
   if(!isPremium()) return;
   const { data, error } = await sb.from('saved_preferences').select('weights, active_preset, filters, direction, economics').single();
@@ -1356,19 +1372,7 @@ async function loadPreferencesFromServer(){
     if(data.direction.useOriginalDirection) useOriginalDirection = {...useOriginalDirection, ...data.direction.useOriginalDirection};
     if(data.direction.positiveDirection) positiveDirection = {...positiveDirection, ...data.direction.positiveDirection};
   }
-  if(data.economics){
-    const { unit, ...prices } = data.economics;
-    // Anyone who saved preferences before NM$ defaults existed has a
-    // literal 0/0/0 stored (that was the only default available then).
-    // Treat all-zero as "never actually customized" rather than a
-    // deliberate choice, so it doesn't permanently mask the new NM$
-    // defaults for those users. A genuinely-zeroed single price (e.g. just
-    // milk set to 0 on purpose) is unaffected — this only skips restoring
-    // when ALL THREE are exactly 0.
-    const allZero = Object.values(prices).every(v => v === 0 || v == null);
-    if(!allZero) economicValues = {...economicValues, ...prices};
-    if(unit) economicPriceUnit = unit;
-  }
+  applySavedEconomics(data.economics);
   recomputeEconomicProductionStats(); // re-derive AVG/MAD.econprod for whatever prices were just loaded
   usingSavedPreferences = true; // returning user starts on their own saved setup, not a named preset
 }
@@ -2416,12 +2420,7 @@ function renderSidebar(){
         if(savedPreferences.direction.useOriginalDirection) useOriginalDirection = {...useOriginalDirection, ...savedPreferences.direction.useOriginalDirection};
         if(savedPreferences.direction.positiveDirection) positiveDirection = {...positiveDirection, ...savedPreferences.direction.positiveDirection};
       }
-      if(savedPreferences.economics){
-        const { unit, ...prices } = savedPreferences.economics;
-        const allZero = Object.values(prices).every(v => v === 0 || v == null);
-        if(!allZero) economicValues = {...economicValues, ...prices};
-        if(unit) economicPriceUnit = unit;
-      }
+      applySavedEconomics(savedPreferences.economics);
       recomputeEconomicProductionStats();
       usingSavedPreferences = true;
       render();
