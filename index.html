@@ -992,7 +992,7 @@ const PRESETS = {
   // Milking Speed at 5 each); Udder and Feet only weights Stature and
   // Feet & Legs Score, both at 5%, everything else in that group at 0.
   production:{label:'Production + US FM Milk Pricing', pcts: {fat:0,pro:0,milk:0,econprod:80,fatpct:0,propct:0,dpr:0,gl:0,sce:0,liv:0,mas:0,rfi:8,fs:0,efc:0,dce:0,ssb:0,dsb:0,hcr:0,ccr:0,fcs:0,nm:0,gm:0,cm:0,fm:0,tpi:0,hcc:0,bde:0,hlv:0,met:0,rpl:0,dab:0,ket:0,mfv:0,rpa:0,ucl:0,tlg:0,cw:0,bd:0,sta:2,hhrating:0,pl:0,scs:0,a2:0,ruh:0,ruw:0,ftp:0,rtp:0,msprating:0,bcs:0,trw:0,str:6,dfm:4,fta:0,rls:0,fua:0,udp:0,rlr:0,fls:0},
-    filters: { a2Only:false, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false} },
+    filters: { a2Only:false, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false, united:false, ascol:false, blondin:false, ruann:false} },
     direction: { rpa:false, sta:false, str:true, bde:false, trw:false, udp:false, tlg:false, ucl:false },
     economics: { fatPrice:5.01, proPrice:0, milkPrice:0.122, unit:'lb' },
     columns: ['rel','fat','pro','cw','bd','sta','fm','str','dfm','rfi'] },
@@ -1004,7 +1004,7 @@ const PRESETS = {
   // HLV 1.1, DSB 2.3, SCE 1.3, DCE 0.8, SSB 0.8, MFV 0.1, DAB 0.7,
   // KET 0.1, MAS 0.6, MET 0.4, RPL 0.3). Sums to exactly 100.
   health:    {label:'Health + US CM Milk Pricing', pcts: {fat:0,pro:0,milk:0,econprod:30,fatpct:0,propct:0,dpr:3.2,gl:0,sce:1.3,liv:8.9,mas:0.6,rfi:8,fs:0,efc:1.6,dce:0.8,ssb:0.8,dsb:2.3,hcr:0.8,ccr:2.7,fcs:0,nm:0,gm:0,cm:0,fm:0,tpi:0,hcc:0,bde:0,hlv:1.1,met:0.4,rpl:0.3,dab:0.7,ket:0.1,mfv:0.1,rpa:0,ucl:0,tlg:0,cw:0,bd:0,sta:2,hhrating:0,pl:19.2,scs:5.1,a2:0,ruh:0,ruw:0,ftp:0,rtp:0,msprating:0,bcs:0,trw:0,str:6,dfm:4,fta:0,rls:0,fua:0,udp:0,rlr:0,fls:0},
-    filters: { a2Only:true, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false} },
+    filters: { a2Only:true, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false, united:false, ascol:false, blondin:false, ruann:false} },
     direction: { rpa:false, sta:false, str:true, bde:false, trw:false, udp:false, tlg:false, ucl:false },
     economics: { fatPrice:5.01, proPrice:4.73, milkPrice:-0.02, unit:'lb' },
     columns: ['rel','fat','pro','dpr','sce','cm','rfi','liv','pl','scs'] },
@@ -1012,7 +1012,7 @@ const PRESETS = {
   // Type + US NM Milk Pricing: no Production/Health weighting beyond the
   // Body and Efficiency group; Udder and Feet carries most of the weight.
   type:      {label:'Type + US NM Milk Pricing', pcts: {fat:0,pro:0,milk:0,econprod:20,fatpct:0,propct:0,dpr:0,gl:0,sce:0,liv:0,mas:5,rfi:0,fs:0,efc:0,dce:0,ssb:0,dsb:5,hcr:0,ccr:0,fcs:0,nm:0,gm:0,cm:0,fm:0,tpi:0,hcc:0,bde:0,hlv:0,met:0,rpl:0,dab:0,ket:0,mfv:0,hhrating:5,rpa:1,ucl:2.2,tlg:1.3,cw:8,bd:4,sta:0,pl:5,scs:0,a2:0,ruh:6.1,ruw:5.1,ftp:1,rtp:1.3,msprating:0,bcs:0,trw:3,str:0,dfm:4,fta:0.6,rls:0.6,fua:4.2,udp:5.4,rlr:2.8,fls:9.4},
-    filters: { a2Only:false, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false} },
+    filters: { a2Only:false, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false, united:false, ascol:false, blondin:false, ruann:false} },
     direction: { rpa:false, sta:true, trw:true, bde:true, ucl:true, tlg:false },
     economics: { fatPrice:5.01, proPrice:3.33, milkPrice:0.022, unit:'lb' },
     columns: ['rel','nm','fat','pro','cw','bd','sta','fls','ruh','udp'] },
@@ -1025,7 +1025,7 @@ const PRESETS = {
   // alone uses one-directional scoring (reward strong, penalize frail).
   // Production and Health mirror these same direction settings.
   balanced:  {label:'Balanced + NZ Milk Pricing', pcts: {fat:0,pro:0,milk:0,econprod:30,fatpct:0,propct:0,dpr:5,gl:0,sce:5,liv:0,mas:5,rfi:5,fs:0,efc:0,dce:0,ssb:0,dsb:0,hcr:0,ccr:0,fcs:0,nm:0,gm:0,cm:0,fm:0,tpi:0,hcc:0,bde:0,hlv:0,met:0,rpl:0,dab:0,ket:0,mfv:0,rpa:3,ucl:0,tlg:5,cw:4,bd:3,sta:5,hhrating:5,pl:5,scs:0,a2:0,ruh:0,ruw:0,ftp:0,rtp:5,msprating:5,bcs:0,trw:0,str:0,dfm:0,fta:5,rls:0,fua:0,udp:0,rlr:0,fls:5},
-    filters: { relMin:70, a2Only:true, excludeClones:true, excludeHaplotype:true, cwMin:-1, bdMin:-1, studGroups:{select:true, abs:true, alta:true, semex:true, stg:true, genex:true, crv:true} },
+    filters: { relMin:70, a2Only:true, excludeClones:true, excludeHaplotype:true, cwMin:-1, bdMin:-1, studGroups:{select:true, abs:true, alta:true, semex:true, stg:true, genex:true, crv:true, united:true, ascol:true, blondin:true, ruann:true} },
     direction: { rpa:false, sta:false, str:true, bde:false, trw:false, udp:false, tlg:false, ucl:false },
     // Custom pricing, supplied as $6.38/kg fat, $6.38/kg protein,
     // -$0.08/kg milk — converted to $/lb here since that's the canonical
@@ -1119,7 +1119,7 @@ let pcts = {...PRESETS.production.pcts};
 // min/max entry in filters.ranges (keyed 'rel') — rather than a separate
 // dedicated slider, so "Clear all filters" and the active-filter count/list
 // both cover it automatically instead of needing special-cased handling.
-let filters = {a2Only:false, excludeHaplotype:true, excludeClones:true, ranges:{}, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false}, genotypeFilters:{}, searchText:'', polledOnly:false, redOnly:false, nzOnly:false, sireInclude:'', sireExclude:''};
+let filters = {a2Only:false, excludeHaplotype:true, excludeClones:true, ranges:{}, studGroups:{select:false, abs:false, alta:false, semex:false, stg:false, genex:false, crv:false, united:false, ascol:false, blondin:false, ruann:false}, genotypeFilters:{}, searchText:'', polledOnly:false, redOnly:false, nzOnly:false, sireInclude:'', sireExclude:''};
 // Health and Fertility and Udder and Feet have the most sliders/filters
 // of any groups, so their bodies start collapsed behind an expander to keep
 // the sidebar manageable on first load; Production stays always expanded.
@@ -1819,11 +1819,15 @@ let activePreset = 'production';
 const STUD_GROUPS = [
   {key:'abs',     label:'ABS/ Samen NZ', codes:['029','094']},
   {key:'alta',    label:'Alta',         codes:['011']},
-  {key:'select',  label:'Select Sires/ WWS', codes:['007','014','250','614','507','550','744','644','009']},
+  {key:'select',  label:'Select Sires/ WWS', codes:['007','014','250','614','507','550','744','644','009','509']},
   {key:'semex',   label:'Semex',        codes:['200','777']},
-  {key:'stg',     label:'ST Genetics',  codes:['551','522','643']},
+  {key:'stg',     label:'ST Genetics',  codes:['551','522','643','523','646']},
   {key:'genex',   label:'Genex/ Samen NZ', codes:['001']},
   {key:'crv',     label:'CRV',          codes:['097']},
+  {key:'united',  label:'United Sires', codes:['596','796']},
+  {key:'ascol',   label:'ASCOL',        codes:['288']},
+  {key:'blondin', label:'Blondin Sires', codes:['599','799']},
+  {key:'ruann',   label:'RuAnn Genetics', codes:['719']},
 ];
 const STUD_NAMED_CODES = new Set(STUD_GROUPS.filter(g => g.codes).flatMap(g => g.codes));
 
@@ -1873,6 +1877,30 @@ const CRV_PAGES = {
   '097HO43023':'591e0d3a-1d12-463f-893a-f6d70c9b904f-calvin-p',
   '097HO42627':'d8c455a5-d426-4200-b8aa-538884bc095c-orono',
 };
+// United Sires and Blondin Sires only have pages for some of their bulls (95 of
+// 348 and 112 of 151 on 31 December 2026), so the ones that do are listed here
+// by the last five digits of the NAAB code. The rest link to their page in this
+// app, not to a "page not found". Recheck at each data refresh.
+const SIRE_PAGES = {
+  united: new Set(`
+    00111 00118 00148 00265 00312 00336 00353 01021 01097 01351 01358 01362 01366 10101 10105 10106 10108 10109 10110 10113
+    10115 10116 10118 10119 10120 10121 10122 10123 10126 10129 10130 10131 10132 10135 10136 10141 10143 10144 10145 10146
+    10148 10149 10150 10151 10153 10154 10155 10157 10159 10160 10164 10167 10175 10177 10179 10180 10181 10184 10185 10186
+    10187 10189 10192 10201 10202 10263 10302 10325 10329 10334 10335 10338 10340 10351 10352 10371 10372 10376 10388 10391
+    10412 10420 10422 10426 10430 10437 10448 10452 10454 10455 10482 10489 10494 10510 77777`.trim().split(/\s+/)),
+  blondin: new Set(`
+    00004 00007 00016 00020 00022 00024 00027 00029 00034 00035 00038 00041 00044 00045 00047 00048 00051 00052 00054 00055
+    00056 00058 00059 00061 00062 00063 00066 00068 00069 00070 00071 00073 00074 00075 00076 00077 00078 00080 00081 00082
+    00083 00084 00085 00086 00087 00088 00089 00091 00093 00094 00095 00096 00097 00098 00099 00100 00101 00102 00103 00105
+    00106 00107 00108 00109 00110 00111 00112 00114 00116 00117 00118 00120 00121 00122 00123 00125 00126 00127 00128 00129
+    00130 00131 00133 00135 00136 00137 00138 00139 00140 00141 00143 00144 00146 00147 00148 00149 00150 00152 00153 00154
+    00156 00157 00158 00159 00160 00162 00164 00166 00167 00168 00169 00173`.trim().split(/\s+/)),
+};
+// Blondin's site writes registrations its own way: HOCAN000015051262 is
+// HOCANM15051262 there, and HO840003224437469 is HO840M3224437469.
+function blondinReg(reg){
+  return String(reg).replace(/^HO(CAN|840)0*(\d+)$/, 'HO$1M$2');
+}
 const STUD_LINK_BUILDERS = {
   select: b => `https://www.selectsires.com/bull-pages?naab=${stripPrefixZeros(b.naab)}`,
   abs:    b => `https://absbullsearch.absglobal.com/details/bull/${stripPrefixZeros(b.naab)}/D/USA/HO/EN/GBR/GBR?source=search`,
@@ -1881,9 +1909,11 @@ const STUD_LINK_BUILDERS = {
   crv:    b => CRV_PAGES[b.naab] ? `https://shop.crv4all.co.nz/en/sire/${CRV_PAGES[b.naab]}?base=holstein-us` : null,
   semex:  b => `https://www.semex.com/bull/0${b.naab}&lang=en&data=tpi`,
   stg:    b => `https://stgen.com/sire-directory/dairy-bull-usa.aspx?code=${b.naab}&language=english&title=stgen-${nameSlug(b.name)}`,
+  united: b => SIRE_PAGES.united.has(b.naab.slice(5)) ? `https://unitedsires.com/en/bull-search/${b.reg}` : null,
+  blondin: b => SIRE_PAGES.blondin.has(b.naab.slice(5)) ? `https://www.blondinsires.com/Our-Bulls/Detail/${blondinReg(b.reg)}` : null,
 };
 // Returns {url, company} for bulls whose stud has a link above, or null for
-// CRV bulls not in CRV_PAGES / unrecognized prefixes / bulls with no NAAB code.
+// bulls without a page in CRV_PAGES or SIRE_PAGES / unrecognized prefixes / bulls with no NAAB code.
 function bullExternalLink(b){
   if(typeof b.naab !== 'string' || !b.naab) return null;
   const prefix = studPrefix(b);
@@ -2636,7 +2666,7 @@ function renderShortlistBody(){
       <button class="rm" data-id="${b.naab||b.name}">remove</button>
     </div>`).join('');
   body.querySelectorAll('.rm').forEach(btn=>{
-    btn.onclick = () => { shortlist.delete(btn.dataset.id); pushStarredChange(btn.dataset.id, false); render(); };
+    btn.onclick = () => { shortlist.delete(btn.dataset.id); pushStarredChange(btn.dataset.id, false); renderInPlace(); };
   });
 }
 
@@ -3125,7 +3155,7 @@ function renderMain(){
       const nowStarred = !shortlist.has(id);
       if(nowStarred) shortlist.add(id); else shortlist.delete(id);
       pushStarredChange(id, nowStarred);
-      render();
+      renderInPlace();
     };
   });
   el.querySelectorAll('td.name-cell').forEach(td=>{
@@ -3427,13 +3457,45 @@ function renderBullDetail(b){
   document.getElementById('backLink').onclick = (e) => { e.preventDefault(); location.hash = ''; };
 }
 
+// Where the results list was before a bull's page was opened (so the back link
+// and the browser's Back button return to the same place) or a bull was starred.
+// Includes how many bulls were showing, in case "Show more" had been used.
+let listView = null;
+function saveListView(){
+  const table = document.querySelector('#main .table-scroll');
+  if(!table) return false; // already on a bull's page
+  const side = document.getElementById('sidebar');
+  listView = { count: visibleCount, top: table.scrollTop, left: table.scrollLeft, side: side ? side.scrollTop : 0, page: window.scrollY };
+  return true;
+}
+function restoreListView(){
+  if(!listView) return;
+  const v = listView;
+  listView = null;
+  if(v.count !== visibleCount){ visibleCount = v.count; renderMain(); }
+  const table = document.querySelector('#main .table-scroll');
+  if(table){ table.scrollTop = v.top; table.scrollLeft = v.left; }
+  const side = document.getElementById('sidebar');
+  if(side) side.scrollTop = v.side;
+  window.scrollTo(0, v.page);
+}
+// Redraws after a bull is starred or unstarred, keeping the list where it is.
+function renderInPlace(){
+  saveListView();
+  render();
+  restoreListView();
+}
 function route(){
   const h = location.hash;
   if(h.startsWith('#bull/')){
     const id = decodeURIComponent(h.slice(6));
     const bull = BULLS.find(b => (b.naab || b.name) === id)
       || (ADDITIONAL_BULLS && ADDITIONAL_BULLS.find(b => (b.naab || b.name) === id));
-    if(bull){ renderBullDetail(bull); return; }
+    if(bull){
+      if(saveListView()) window.scrollTo(0, 0); // start the bull's page at its top
+      renderBullDetail(bull);
+      return;
+    }
     if(!ADDITIONAL_BULLS){ ensureAdditionalBullsLoaded(); return; } // might be an extra bull; try loading, route() re-runs once ready
     // Bull genuinely isn't in either file (e.g. dropped in a data refresh,
     // or a stale/bad link) even after ADDITIONAL_BULLS finished loading —
@@ -3446,6 +3508,7 @@ function route(){
   }
   document.getElementById('layout').classList.remove('detail-mode');
   render();
+  restoreListView();
 }
 // Applies a preset's direction (one-directional vs symmetric toggles for
 // every toggleable trait — Rump Angle, Stature, Strength, Body Depth, Thurl
